@@ -20,7 +20,7 @@ authRouter.post("/login", async (req, res, next) => {
 
     res.cookie(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
-      sameSite: "lax",
+      sameSite: env.NODE_ENV === "production" ? "none" : "lax",
       secure: env.NODE_ENV === "production",
       path: "/",
       maxAge: COOKIE_MAX_AGE_MS,
@@ -35,7 +35,7 @@ authRouter.post("/login", async (req, res, next) => {
 authRouter.post("/logout", (_req, res) => {
   res.clearCookie(SESSION_COOKIE_NAME, {
     httpOnly: true,
-    sameSite: "lax",
+    sameSite: env.NODE_ENV === "production" ? "none" : "lax",
     secure: env.NODE_ENV === "production",
     path: "/",
   });

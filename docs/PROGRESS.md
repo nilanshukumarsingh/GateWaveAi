@@ -9,9 +9,11 @@
   - `npm install`: Passed
   - `prisma validate`: Passed
   - `npm run db:generate`: Passed
+  - `npm run db:migrate`: Passed (`20261218063547_init` applied to Neon PostgreSQL)
+  - `npm run db:seed`: Passed (`Acme Technologies` seeded)
   - `npm run build`: Passed across all 4 workspaces
   - `npm run typecheck`: Passed across all 4 workspaces
-  - Live check: Backend `/api/v1/health` returned `200` (`backend: "up"`, `database: "not_configured"`); Frontend `/` returned `200`.
+  - Live check: Backend `/api/v1/health` returned `200` (`status: "ok"`, `backend: "up"`, `database: "connected"`); Frontend `/` returned `200`.
 
 ## Pending Work (Subsequent Phases)
 - Phase 2: Authentication, RBAC middleware, and Employee Directory + Digital Footprint APIs.
@@ -20,4 +22,4 @@
 - Phase 5: Full frontend dashboard, flagship offboarding workflow UI, approvals, assets, licenses, and audit logs.
 
 ## Known Blockers
-- `DATABASE_URL` is not configured in `apps/api/.env` (local PostgreSQL requires user-configured credentials or a free Neon PostgreSQL connection string), so `npm run db:migrate` and `npm run db:seed` have not been executed yet.
+- None for Phase 1. External integration credentials (Gemini, GitHub, Google Drive/Docs, Discord) remain optional until their respective phases.

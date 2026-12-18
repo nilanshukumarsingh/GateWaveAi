@@ -1,0 +1,308 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Bot, Cable, Plus, RefreshCw, Trash2, Wrench } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { toast } from "sonner";
+import { StatusBadge } from "../components/ui/StatusBadge";
+import { useAuth } from "../context/AuthContext";
+import { fetchEmployees } from "../services/employeeService";
+import { fetchIntegrations, fetchMcpTools, testIntegration } from "../services/integrationService";
+import { governanceApi } from "../services/platformService";
+
+export function IntegrationsPage() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [mappingForm, setMappingForm] = useState({
+    employeeId: "",
+    provider: "GITHUB",
+    externalAccountId: "",
+    externalResourceId: "",
+    resourceLabel: "",
+  });
+
+  const integrationsQuery = useQuery({
+    queryKey: ["integrations", user?.organizationId],
+    queryFn: fetchIntegrations,
+  });
+
+  const aiStatusQuery = useQuery({
+    queryKey: ["org", "ai-status"],
+    queryFn: governanceApi.getAiStatus,
+  });
+
+  const toolsQuery = useQuery({
+    queryKey: ["mcp", "tools"],
+    queryFn: fetchMcpTools,
+  });
+
+  const mappingsQuery = useQuery({
+    queryKey: ["mappings", user?.organizationId],
+    queryFn: governanceApi.listMappings,
+  });
+
+  const employeesQuery = useQuery({
+    queryKey: ["employees", "all-for-mapping"],
+    queryFn: () => fetchEmployees({ limit: 50 }),
+  });
+
+  const testMutation = useMutation({
+    mutationFn: testIntegration,
+    onSuccess: (updated) => {
+      toast.success(`${updated.displayName}: ${updated.connectionStatus}`);
+      void queryClient.invalidateQueries({ queryKey: ["integrations"] });
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const saveMappingMutation = useMutation({
+    mutationFn: () => governanceApi.saveMapping(mappingForm),
+    onSuccess: () => {
+      toast.success("External account mapping saved");
+      setMappingForm({
+        employeeId: "",
+        provider: "GITHUB",
+        externalAccountId: "",
+        externalResourceId: "",
+        resourceLabel: "",
+      });
+      void queryClient.invalidateQueries({ queryKey: ["mappings"] });
+    },
+    onError: (err: any) =>
+      toast.error(err?.response?.data?.error?.message ?? "Failed to save mapping"),
+  });
+
+  const deleteMappingMutation = useMutation({
+    mutationFn: governanceApi.deleteMapping,
+    onSuccess: () => {
+      toast.success("Mapping removed");
+      void queryClient.invalidateQueries({ queryKey: ["mappings"] });
+    },
+  });
+
+  const handleSaveMapping = (e: FormEvent) => {
+    e.preventDefault();
+    saveMappingMutation.mutate();
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+            Integrations & MCP Hub
+          </h1>
+          <p className="text-xs text-slate-500">
+            Manage live free-tier providers, sandbox adapters, MCP tools, and employee identity mappings
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
+          <Bot className="h-4 w-4 text-indigo-600" />
+          <span className="font-medium text-slate-700">Gemini AI:</span>
+          <StatusBadge value={aiStatusQuery.data?.mode ?? "DETERMINISTIC_DEMO"} />
+        </div>
+      </div>
+
+      {/* Provider Cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {integrationsQuery.data?.map((integration) => (
+          <div
+            key={integration.id}
+            className="rounded-xl border border-slate-200 bg-white p-4 space-y-3"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Cable className="h-4 w-4 text-indigo-600 shrink-0" />
+                <div>
+                  <div className="text-sm font-semibold text-slate-900">
+                    {integration.displayName}
+                  </div>
+                  <div className="text-[11px] text-slate-500">{integration.provider}</div>
+                </div>
+              </div>
+              <StatusBadge value={integration.executionMode} />
+            </div>
+
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-slate-500">Status</span>
+              <StatusBadge value={integration.connectionStatus} />
+            </div>
+
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-slate-500">MCP Tools</span>
+              <span className="font-medium text-slate-800">
+                {integration.supportedCapabilities.length}
+              </span>
+            </div>
+
+            {integration.lastError && (
+              <div className="rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-700">
+                {integration.lastError}
+              </div>
+            )}
+
+            <button
+              type="button"
+              disabled={testMutation.isPending}
+              onClick={() => testMutation.mutate(integration.id)}
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${testMutation.isPending ? "animate-spin" : ""}`}
+              />
+              Test Connection
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {/* External Account Mappings */}
+      <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+        <div>
+          <h2 className="text-sm font-semibold text-slate-900">External Account Mappings</h2>
+          <p className="text-xs text-slate-500">
+            Explicitly map fictional employees to authorized test GitHub usernames, Google Drive
+            file IDs, or Discord user IDs before live execution.
+          </p>
+        </div>
+
+        <form onSubmit={handleSaveMapping} className="grid gap-2.5 sm:grid-cols-6">
+          <select
+            required
+            value={mappingForm.employeeId}
+            onChange={(e) => setMappingForm({ ...mappingForm, employeeId: e.target.value })}
+            className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+          >
+            <option value="">Employee...</option>
+            {employeesQuery.data?.employees.map((emp) => (
+              <option key={emp.id} value={emp.id}>
+                {emp.fullName}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={mappingForm.provider}
+            onChange={(e) => setMappingForm({ ...mappingForm, provider: e.target.value })}
+            className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+          >
+            <option value="GITHUB">GITHUB</option>
+            <option value="GOOGLE_DRIVE">GOOGLE_DRIVE</option>
+            <option value="GOOGLE_DOCS">GOOGLE_DOCS</option>
+            <option value="DISCORD">DISCORD</option>
+          </select>
+
+          <input
+            required
+            placeholder="External Account ID / Username"
+            value={mappingForm.externalAccountId}
+            onChange={(e) =>
+              setMappingForm({ ...mappingForm, externalAccountId: e.target.value })
+            }
+            className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+          />
+
+          <input
+            placeholder="Resource ID (owner/repo or fileId)"
+            value={mappingForm.externalResourceId}
+            onChange={(e) =>
+              setMappingForm({ ...mappingForm, externalResourceId: e.target.value })
+            }
+            className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+          />
+
+          <input
+            placeholder="Label (optional)"
+            value={mappingForm.resourceLabel}
+            onChange={(e) => setMappingForm({ ...mappingForm, resourceLabel: e.target.value })}
+            className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+          />
+
+          <button
+            type="submit"
+            disabled={saveMappingMutation.isPending}
+            className="inline-flex items-center justify-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700 cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Save Mapping
+          </button>
+        </form>
+
+        {(mappingsQuery.data ?? []).length > 0 && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-slate-200 text-slate-500">
+                <tr>
+                  <th className="py-2 pr-3 font-medium">Employee</th>
+                  <th className="py-2 pr-3 font-medium">Provider</th>
+                  <th className="py-2 pr-3 font-medium">Account ID</th>
+                  <th className="py-2 pr-3 font-medium">Resource ID</th>
+                  <th className="py-2 text-right font-medium">Remove</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {mappingsQuery.data.map((m: any) => (
+                  <tr key={m.id}>
+                    <td className="py-2 pr-3 font-medium text-slate-900">{m.employee.fullName}</td>
+                    <td className="py-2 pr-3">{m.provider}</td>
+                    <td className="py-2 pr-3 font-mono text-slate-600">{m.externalAccountId}</td>
+                    <td className="py-2 pr-3 font-mono text-slate-500">
+                      {m.externalResourceId ?? "—"}
+                    </td>
+                    <td className="py-2 text-right">
+                      <button
+                        type="button"
+                        onClick={() => deleteMappingMutation.mutate(m.id)}
+                        className="text-rose-600 hover:text-rose-800 cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5 inline" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Read-Only MCP Tool Inspector */}
+      <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+          <Wrench className="h-4 w-4 text-indigo-600" />
+          MCP Tool Inspector ({toolsQuery.data?.length ?? 0} tools discovered via stdio)
+        </h2>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
+              <tr>
+                <th className="px-3 py-2 font-medium">Tool</th>
+                <th className="px-3 py-2 font-medium">Provider</th>
+                <th className="px-3 py-2 font-medium">Type</th>
+                <th className="px-3 py-2 font-medium">Approval</th>
+                <th className="px-3 py-2 font-medium">Description</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {toolsQuery.data?.map((tool) => (
+                <tr key={tool.name}>
+                  <td className="px-3 py-2 font-mono text-indigo-700">{tool.name}</td>
+                  <td className="px-3 py-2 text-slate-700">{tool.provider}</td>
+                  <td className="px-3 py-2">
+                    <StatusBadge
+                      value={tool.classification === "WRITE" ? "HIGH" : "LOW"}
+                    />
+                  </td>
+                  <td className="px-3 py-2 text-slate-600">
+                    {tool.requiresApproval ? "Required" : "Auto (READ)"}
+                  </td>
+                  <td className="px-3 py-2 text-slate-500">{tool.description}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}

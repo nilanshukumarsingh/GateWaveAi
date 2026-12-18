@@ -16,6 +16,7 @@ const envSchema = z.object({
 
   // Optional integration credentials (never required for server startup)
   GEMINI_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+  GEMINI_MODEL: z.preprocess(emptyToUndefined, z.string().default("gemini-2.5-flash")),
   GITHUB_TOKEN: z.preprocess(emptyToUndefined, z.string().optional()),
   GITHUB_OWNER: z.preprocess(emptyToUndefined, z.string().optional()),
   GITHUB_REPO: z.preprocess(emptyToUndefined, z.string().optional()),

@@ -72,5 +72,8 @@ All seeded demo accounts use the development password `GateWeaveDemo@2026` and a
 - [Architecture](docs/ARCHITECTURE.md)
 - [Integrations Setup (GitHub, Google OAuth, Discord)](docs/INTEGRATIONS_SETUP.md)
 - [MCP Tool Inventory & Verification](docs/MCP_TOOLS.md)
+- [API Reference](docs/API_REFERENCE.md)
+- [Flagship Demo Guide](docs/DEMO_GUIDE.md)
+- [Final Setup Guide](docs/FINAL_SETUP.md)
 - [Implementation Progress](docs/PROGRESS.md)
 

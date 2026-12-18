@@ -16,18 +16,31 @@ export function computeActionPlanHash(params: {
   return crypto.createHash("sha256").update(canonical).digest("hex");
 }
 
+export function computeWorkflowPlanHash(
+  actions: Array<{
+    id: string;
+    toolName: string | null;
+    inputPayload: unknown;
+    sequenceOrder: number;
+  }>
+): string {
+  const ordered = [...actions]
+    .sort((a, b) => a.sequenceOrder - b.sequenceOrder)
+    .map((a) => ({
+      id: a.id,
+      toolName: a.toolName,
+      inputPayload: a.inputPayload ?? {},
+      sequenceOrder: a.sequenceOrder,
+    }));
+  return crypto.createHash("sha256").update(JSON.stringify(ordered)).digest("hex");
+}
+
 export async function assertActionApproved(params: {
   workflowId: string;
   workflowActionId: string;
   toolName: string;
   inputPayload: unknown;
 }) {
-  const expectedHash = computeActionPlanHash({
-    actionId: params.workflowActionId,
-    toolName: params.toolName,
-    inputPayload: params.inputPayload,
-  });
-
   const approval = await prisma.approval.findFirst({
     where: {
       status: ApprovalStatus.APPROVED,
@@ -47,12 +60,32 @@ export async function assertActionApproved(params: {
     );
   }
 
-  if (approval.approvedPlanHash && approval.approvedPlanHash !== expectedHash) {
-    throw new AppError(
-      409,
-      "APPROVAL_STALE",
-      "Action payload changed after approval; re-approval is required"
-    );
+  if (approval.workflowActionId === params.workflowActionId && approval.approvedPlanHash) {
+    const expectedActionHash = computeActionPlanHash({
+      actionId: params.workflowActionId,
+      toolName: params.toolName,
+      inputPayload: params.inputPayload,
+    });
+    if (approval.approvedPlanHash !== expectedActionHash) {
+      throw new AppError(
+        409,
+        "APPROVAL_STALE",
+        "Action payload changed after approval; re-approval is required"
+      );
+    }
+  } else if (approval.workflowId === params.workflowId && approval.approvedPlanHash) {
+    const actions = await prisma.workflowAction.findMany({
+      where: { workflowId: params.workflowId },
+      select: { id: true, toolName: true, inputPayload: true, sequenceOrder: true },
+    });
+    const expectedWorkflowHash = computeWorkflowPlanHash(actions);
+    if (approval.approvedPlanHash !== expectedWorkflowHash) {
+      throw new AppError(
+        409,
+        "APPROVAL_STALE",
+        "Workflow action plan changed after approval; re-approval is required"
+      );
+    }
   }
 
   return approval;

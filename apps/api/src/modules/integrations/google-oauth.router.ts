@@ -135,12 +135,7 @@ googleOAuthRouter.get("/callback", async (req, res, next) => {
       },
     });
 
-    sendSuccess(res, {
-      connected: true,
-      note: tokens.refresh_token
-        ? "Refresh token stored in active server environment. Persist GOOGLE_REFRESH_TOKEN in apps/api/.env for restarts."
-        : "Google OAuth authorized.",
-    });
+    res.redirect(`${env.FRONTEND_URL}/integrations?google=connected`);
   } catch (error) {
     next(error);
   }

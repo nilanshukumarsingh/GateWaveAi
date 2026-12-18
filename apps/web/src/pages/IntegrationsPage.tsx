@@ -1,16 +1,33 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bot, Cable, Plus, RefreshCw, Trash2, Wrench } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { useAuth } from "../context/AuthContext";
 import { fetchEmployees } from "../services/employeeService";
-import { fetchIntegrations, fetchMcpTools, testIntegration, updateIntegrationMode } from "../services/integrationService";
+import {
+  fetchIntegrations,
+  fetchMcpTools,
+  getGoogleConnectUrl,
+  testIntegration,
+  updateIntegrationMode,
+} from "../services/integrationService";
 import { governanceApi } from "../services/platformService";
 
 export function IntegrationsPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  useEffect(() => {
+    if (searchParams.get("google") === "connected") {
+      toast.success("Google Drive & Docs connected via OAuth");
+      searchParams.delete("google");
+      setSearchParams(searchParams, { replace: true });
+      void queryClient.invalidateQueries({ queryKey: ["integrations"] });
+    }
+  }, [searchParams, setSearchParams, queryClient]);
   const [mappingForm, setMappingForm] = useState({
     employeeId: "",
     provider: "GITHUB",
@@ -61,6 +78,15 @@ export function IntegrationsPage() {
       void queryClient.invalidateQueries({ queryKey: ["integrations"] });
     },
     onError: (err: Error) => toast.error(err.message),
+  });
+
+  const googleConnectMutation = useMutation({
+    mutationFn: getGoogleConnectUrl,
+    onSuccess: (authUrl) => {
+      window.location.href = authUrl;
+    },
+    onError: (err: any) =>
+      toast.error(err?.response?.data?.error?.message ?? "Google OAuth is not configured"),
   });
 
   const saveMappingMutation = useMutation({
@@ -161,6 +187,18 @@ export function IntegrationsPage() {
                 {integration.lastError}
               </div>
             )}
+
+            {(integration.provider === "GOOGLE_DRIVE" || integration.provider === "GOOGLE_DOCS") &&
+              integration.connectionStatus !== "CONNECTED" && (
+                <button
+                  type="button"
+                  disabled={googleConnectMutation.isPending}
+                  onClick={() => googleConnectMutation.mutate()}
+                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 cursor-pointer"
+                >
+                  Connect Google OAuth
+                </button>
+              )}
 
             <div className="flex gap-2">
               <button

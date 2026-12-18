@@ -42,3 +42,13 @@ export async function fetchMcpTools(): Promise<McpToolMetadata[]> {
   }
   return response.data.data.tools;
 }
+
+export async function getGoogleConnectUrl(): Promise<string> {
+  const response = await apiClient.get<ApiResponse<{ authUrl: string }>>(
+    "/integrations/google/connect"
+  );
+  if (!response.data.success || !response.data.data) {
+    throw new Error(response.data.error?.message ?? "Failed to start Google OAuth");
+  }
+  return response.data.data.authUrl;
+}

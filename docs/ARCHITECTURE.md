@@ -20,3 +20,10 @@ Core domains modeled in `apps/api/prisma/schema.prisma`:
 - **Evidence vs. Recommendations:** AI recommendations (`aiSummary`, `inputPayload`) are stored separately from `executionResult` and `verificationEvidence`.
 - **Approval Integrity:** `Approval.approvedPlanHash` binds an approval decision to a specific action plan state; plan edits invalidate prior approvals.
 - **Idempotency:** `WorkflowAction.idempotencyKey` is unique to prevent duplicate execution.
+
+## Phase 2: Authentication, RBAC & Employee Directory
+- **Session Auth:** `POST /api/v1/auth/login` verifies credentials with `bcrypt`, issues a signed JWT in an HTTP-only `gw_session` cookie, and records an `AUTH_LOGIN_SUCCESS` audit event. `authenticate` reloads the user from PostgreSQL on each protected request so disabled accounts or role changes take effect immediately.
+- **RBAC & Tenant Isolation:** `authorizeRoles(...)` and `organizationScope` enforce role permissions and `organizationId` scoping on every protected endpoint (`ORG_ADMIN`, `HR_ADMIN`, `IT_ADMIN`, `MANAGER` scoped to self + direct reports, `EMPLOYEE` scoped to self).
+- **Employee & Footprint APIs:** `/api/v1/employees` supports search/filtering/sorting/pagination, transactional creation/updates (disallowing direct `lifecycleStatus` mutations), and `/api/v1/employees/:id/digital-footprint` aggregates recorded access grants, hardware, licenses, and workflow counts with explicit `SANDBOX_DATA` / `DATABASE_INVENTORY` provenance labels.
+- **Role-Scoped Dashboard:** `GET /api/v1/dashboard/overview` computes live metrics scoped by role (`ORGANIZATION`, `MANAGER_TEAM`, or `SELF`).
+- **Append-Only Audit Service:** `recordAuditLog` sanitizes sensitive keys (`password`, `token`, `secret`, etc.) and writes immutable records to `AuditLog`.

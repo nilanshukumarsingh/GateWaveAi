@@ -55,3 +55,15 @@ Enterprise employee lifecycle, access governance, and HR-to-IT orchestration pla
    npm run typecheck
    npm run build
    ```
+
+## Demo Accounts (Development Only)
+All seeded demo accounts use the development password `GateWeaveDemo@2026` and authenticate via `POST /api/v1/auth/login` (HTTP-only cookie session):
+
+| Role | Name | Email |
+| :--- | :--- | :--- |
+| `ORG_ADMIN` | Vikram Malhotra | `vikram.admin@acme.test` |
+| `HR_ADMIN` | Neha Gupta | `neha.hr@acme.test` |
+| `IT_ADMIN` | Kabir Singh | `kabir.it@acme.test` |
+| `MANAGER` | Priya Nair | `priya.manager@acme.test` |
+| `EMPLOYEE` | Rohan Verma | `rohan.verma@acme.test` |
+

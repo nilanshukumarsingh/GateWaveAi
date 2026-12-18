@@ -295,6 +295,11 @@ export async function generateWorkflowPlan(auth: AuthContext, workflowId: string
       },
       tx
     );
+  }, {
+    // Rebuilding the ordered action list uses several dependent inserts. Keep those
+    // inserts atomic while allowing realistic latency from the local database.
+    maxWait: 10_000,
+    timeout: 20_000,
   });
 
   return loadOrgWorkflow(auth.organizationId, workflow.id);

@@ -15,6 +15,9 @@ import { HardwarePage } from "./pages/HardwarePage";
 import { IntegrationsPage } from "./pages/IntegrationsPage";
 import { KnowledgeBasePage } from "./pages/KnowledgeBasePage";
 import { LoginPage } from "./pages/LoginPage";
+import { LandingPage } from "./pages/LandingPage";
+import { PrivacyGovernancePage } from "./pages/PrivacyGovernancePage";
+import { PrivacyPortalPage } from "./pages/PrivacyPortalPage";
 import { OffboardingConsolePage } from "./pages/OffboardingConsolePage";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import {
@@ -36,10 +39,12 @@ export function App() {
       <AuthProvider>
         <BrowserRouter>
           <Routes>
+            <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/privacy/request" element={<PrivacyPortalPage />} />
             <Route element={<ProtectedRoute />}>
               <Route element={<AppShell />}>
-                <Route path="/" element={<DashboardPage />} />
+                <Route path="/dashboard" element={<DashboardPage />} />
                 <Route path="/employees" element={<EmployeesPage />} />
                 <Route path="/employees/:id" element={<EmployeeProfilePage />} />
                 <Route path="/departments" element={<DepartmentsPage />} />
@@ -57,6 +62,12 @@ export function App() {
                 <Route path="/knowledge" element={<KnowledgeBasePage />} />
                 <Route path="/approvals" element={<ApprovalsPage />} />
                 <Route path="/audit-logs" element={<AuditLogsPage />} />
+                <Route path="/privacy" element={<PrivacyGovernancePage />} />
+                <Route path="/privacy/requests" element={<PrivacyGovernancePage />} />
+                <Route path="/privacy/requests/:id" element={<PrivacyGovernancePage />} />
+                <Route path="/privacy/approvals" element={<PrivacyGovernancePage />} />
+                <Route path="/privacy/policies" element={<PrivacyGovernancePage />} />
+                <Route path="/privacy/legal-holds" element={<PrivacyGovernancePage />} />
                 <Route path="/integrations" element={<IntegrationsPage />} />
                 <Route path="/settings" element={<OrgSettingsPage />} />
                 <Route path="/roles" element={<UserRolesPage />} />

@@ -21,14 +21,22 @@ const PRODUCT_POINTS = [
 ];
 
 export function LoginPage() {
-  const { user, login } = useAuth();
+  const { user, isLoading, login } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  if (isLoading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#f3f5fa] px-4 text-sm text-slate-600">
+        Checking your session…
+      </main>
+    );
+  }
+
   if (user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/dashboard" replace />;
   }
 
   const performLogin = async (targetEmail: string, targetPassword: string) => {
@@ -36,7 +44,7 @@ export function LoginPage() {
     try {
       const authenticated = await login(targetEmail, targetPassword);
       toast.success(`Signed in as ${authenticated.fullName}`);
-      navigate("/", { replace: true });
+      navigate("/dashboard", { replace: true });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Authentication failed");
     } finally {

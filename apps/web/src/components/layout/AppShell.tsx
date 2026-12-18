@@ -21,6 +21,7 @@ import {
   Menu,
   Search,
   Settings,
+  ShieldCheck,
   ShieldAlert,
   Sparkles,
   UserCog,
@@ -128,6 +129,17 @@ const NAV_GROUPS: NavGroup[] = [
         icon: FileText,
         roles: ["ORG_ADMIN", "HR_ADMIN", "IT_ADMIN", "MANAGER"],
       },
+    ],
+  },
+  {
+    title: "Privacy Governance",
+    items: [
+      { label: "Privacy Overview", to: "/privacy", icon: ShieldCheck, roles: ["ORG_ADMIN", "HR_ADMIN", "IT_ADMIN"] },
+      { label: "Privacy Requests", to: "/privacy/requests", icon: FileText, roles: ["ORG_ADMIN", "HR_ADMIN", "IT_ADMIN"] },
+      { label: "Privacy Approvals", to: "/privacy/approvals", icon: CheckSquare, roles: ["ORG_ADMIN", "HR_ADMIN", "IT_ADMIN"] },
+      { label: "Retention Policies", to: "/privacy/policies", icon: Settings, roles: ["ORG_ADMIN", "HR_ADMIN"] },
+      { label: "Legal Holds", to: "/privacy/legal-holds", icon: ShieldAlert, roles: ["ORG_ADMIN", "HR_ADMIN"] },
+      { label: "Public Request Portal", to: "/privacy/request", icon: UserPlus, roles: ["ORG_ADMIN", "HR_ADMIN", "IT_ADMIN"] },
     ],
   },
   {
@@ -275,7 +287,7 @@ export function AppShell() {
                       <NavLink
                         key={item.to}
                         to={item.to}
-                        end={item.to === "/"}
+                        end={item.to === "/" || item.to === "/privacy"}
                         onClick={() => setMobileNavOpen(false)}
                         className={({ isActive }) =>
                           cn(

@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Radar, UserMinus } from "lucide-react";
+import { ArrowLeft, KeyRound, Radar, UserMinus } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { PageSkeleton } from "../components/ui/EmptyState";
+import { EmptyState, PageSkeleton } from "../components/ui/EmptyState";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { useAuth } from "../context/AuthContext";
 import {
@@ -206,36 +206,44 @@ export function EmployeeProfilePage() {
       )}
 
       {tab === "access" && (
-        <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
-              <tr>
-                <th className="px-4 py-3 font-medium">Application</th>
-                <th className="px-4 py-3 font-medium">Resource</th>
-                <th className="px-4 py-3 font-medium">Permission</th>
-                <th className="px-4 py-3 font-medium">Risk</th>
-                <th className="px-4 py-3 font-medium">Source</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {fp.applicationAccess.map((g) => (
-                <tr key={g.id}>
-                  <td className="px-4 py-3 font-medium text-slate-900">{g.applicationName}</td>
-                  <td className="px-4 py-3 text-slate-700">{g.resourceName}</td>
-                  <td className="px-4 py-3 font-mono text-slate-600">{g.permissionLevel}</td>
-                  <td className="px-4 py-3">
-                    <StatusBadge value={g.riskLevel} />
-                  </td>
-                  <td className="px-4 py-3 text-slate-500">{g.dataSource}</td>
-                  <td className="px-4 py-3">
-                    <StatusBadge value={g.accessStatus} />
-                  </td>
+        fp.applicationAccess.length === 0 ? (
+          <EmptyState
+            icon={KeyRound}
+            title="No application access recorded"
+            description="There are no application grants in this employee’s current footprint."
+          />
+        ) : (
+          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Application</th>
+                  <th className="px-4 py-3 font-medium">Resource</th>
+                  <th className="px-4 py-3 font-medium">Permission</th>
+                  <th className="px-4 py-3 font-medium">Risk</th>
+                  <th className="px-4 py-3 font-medium">Source</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {fp.applicationAccess.map((g) => (
+                  <tr key={g.id}>
+                    <td className="px-4 py-3 font-medium text-slate-900">{g.applicationName}</td>
+                    <td className="px-4 py-3 text-slate-700">{g.resourceName}</td>
+                    <td className="px-4 py-3 font-mono text-slate-600">{g.permissionLevel}</td>
+                    <td className="px-4 py-3">
+                      <StatusBadge value={g.riskLevel} />
+                    </td>
+                    <td className="px-4 py-3 text-slate-500">{g.dataSource}</td>
+                    <td className="px-4 py-3">
+                      <StatusBadge value={g.accessStatus} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
       )}
 
       {tab === "documents" && (

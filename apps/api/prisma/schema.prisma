@@ -125,6 +125,67 @@ enum AccessRequestStatus {
   CANCELLED
 }
 
+enum PrivacyRequestType {
+  ACCESS
+  CORRECTION
+  ERASURE
+  CONSENT_WITHDRAWAL
+  DATA_PORTABILITY
+  PROCESSING_RESTRICTION
+  GRIEVANCE
+}
+
+enum PrivacyRequestStatus {
+  SUBMITTED
+  IDENTITY_VERIFICATION_PENDING
+  IDENTITY_VERIFIED
+  DISCOVERY_PENDING
+  DISCOVERY_IN_PROGRESS
+  DISCOVERY_COMPLETED
+  CLASSIFICATION_IN_PROGRESS
+  REVIEW_REQUIRED
+  POLICY_REVIEW
+  AWAITING_APPROVAL
+  APPROVED
+  EXECUTING
+  VERIFICATION_PENDING
+  PARTIALLY_FULFILLED
+  FULFILLED
+  REJECTED
+  FAILED
+  CLOSED
+}
+
+enum PrivacyIdentityStatus {
+  UNVERIFIED
+  VERIFICATION_PENDING
+  VERIFIED
+  MANUAL_REVIEW
+  VERIFICATION_FAILED
+}
+
+enum PrivacySubjectCategory {
+  EMPLOYEE
+  FORMER_EMPLOYEE
+  CANDIDATE
+  CUSTOMER
+  CONTRACTOR
+  VENDOR
+}
+
+enum PrivacyActionStatus {
+  PENDING
+  AWAITING_APPROVAL
+  APPROVED
+  EXECUTING
+  SUCCESSFUL
+  VERIFIED
+  FAILED
+  MANUAL_REVIEW
+  BLOCKED_BY_POLICY
+  UNSUPPORTED
+}
+
 // -----------------------------------------------------------------------------
 // Core Organization & Identity
 // -----------------------------------------------------------------------------
@@ -136,14 +197,14 @@ model Organization {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  users              User[]
-  departments        Department[]
-  employees          Employee[]
-  integrations       Integration[]
-  applications       Application[]
-  hardwareAssets     HardwareAsset[]
-  subscriptions      Subscription[]
-  lifecycleWorkflows LifecycleWorkflow[]
+  users                   User[]
+  departments             Department[]
+  employees               Employee[]
+  integrations            Integration[]
+  applications            Application[]
+  hardwareAssets          HardwareAsset[]
+  subscriptions           Subscription[]
+  lifecycleWorkflows      LifecycleWorkflow[]
   knowledgeDocuments      KnowledgeDocument[]
   auditLogs               AuditLog[]
   onboardingTasks         OnboardingTask[]
@@ -151,6 +212,16 @@ model Organization {
   riskFindings            RiskFinding[]
   notifications           Notification[]
   copilotMessages         CopilotMessage[]
+  privacyRequests         PrivacyRequest[]
+  privacyEvents           PrivacyRequestEvent[]
+  privacyItems            PrivacyDiscoveredItem[]
+  privacyActions          PrivacyAction[]
+  privacyApprovals        PrivacyApproval[]
+  privacyVerifications    PrivacyVerification[]
+  privacyExports          PrivacyExport[]
+  privacyPolicies         PrivacyRetentionPolicy[]
+  privacyLegalHolds       PrivacyLegalHold[]
+  privacySandboxRecords   PrivacySandboxRecord[]
 }
 
 model User {
@@ -164,11 +235,14 @@ model User {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  employeeProfile    Employee?
-  initiatedWorkflows LifecycleWorkflow[] @relation("WorkflowInitiator")
-  requestedApprovals Approval[]          @relation("ApprovalRequester")
-  assignedApprovals  Approval[]          @relation("ApprovalApprover")
+  organization              Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  employeeProfile           Employee?
+  initiatedWorkflows        LifecycleWorkflow[] @relation("WorkflowInitiator")
+  requestedApprovals        Approval[]          @relation("ApprovalRequester")
+  assignedApprovals         Approval[]          @relation("ApprovalApprover")
+  assignedPrivacyRequests   PrivacyRequest[]    @relation("PrivacyAssignee")
+  requestedPrivacyApprovals PrivacyApproval[]   @relation("PrivacyApprovalRequester")
+  decidedPrivacyApprovals   PrivacyApproval[]   @relation("PrivacyApprovalDecider")
 
   @@index([organizationId, role])
 }
@@ -202,16 +276,16 @@ model Employee {
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
-  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
-  department         Department          @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  manager            Employee?           @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
-  directReports      Employee[]          @relation("EmployeeManager")
-  buddy              Employee?           @relation("EmployeeBuddy", fields: [buddyId], references: [id], onDelete: SetNull)
-  buddiesFor         Employee[]          @relation("EmployeeBuddy")
-  accessGrants       EmployeeAccess[]
-  hardwareAssets     HardwareAsset[]
-  licenseAssignments LicenseAssignment[]
+  organization            Organization             @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user                    User?                    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  department              Department               @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  manager                 Employee?                @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
+  directReports           Employee[]               @relation("EmployeeManager")
+  buddy                   Employee?                @relation("EmployeeBuddy", fields: [buddyId], references: [id], onDelete: SetNull)
+  buddiesFor              Employee[]               @relation("EmployeeBuddy")
+  accessGrants            EmployeeAccess[]
+  hardwareAssets          HardwareAsset[]
+  licenseAssignments      LicenseAssignment[]
   lifecycleWorkflows      LifecycleWorkflow[]
   accessRequests          AccessRequest[]
   onboardingTasks         OnboardingTask[]
@@ -464,16 +538,16 @@ model KnowledgeDocument {
 }
 
 model AuditLog {
-  id            String         @id @default(uuid())
+  id             String         @id @default(uuid())
   organizationId String
-  actorId       String?
-  actorType     String
-  action        String
-  entityType    String
-  entityId      String
-  executionMode ExecutionMode?
-  metadata      Json?
-  createdAt     DateTime       @default(now())
+  actorId        String?
+  actorType      String
+  action         String
+  entityType     String
+  entityId       String
+  executionMode  ExecutionMode?
+  metadata       Json?
+  createdAt      DateTime       @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
@@ -486,18 +560,18 @@ model AuditLog {
 // -----------------------------------------------------------------------------
 
 model OnboardingTask {
-  id             String   @id @default(uuid())
+  id             String    @id @default(uuid())
   organizationId String
   employeeId     String
   workflowId     String?
   title          String
   description    String?
-  milestone      String   @default("DAY_1")
-  category       String   @default("ACCESS")
-  isRequired     Boolean  @default(true)
-  isCompleted    Boolean  @default(false)
+  milestone      String    @default("DAY_1")
+  category       String    @default("ACCESS")
+  isRequired     Boolean   @default(true)
+  isCompleted    Boolean   @default(false)
   completedAt    DateTime?
-  createdAt      DateTime @default(now())
+  createdAt      DateTime  @default(now())
 
   organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   employee     Employee           @relation(fields: [employeeId], references: [id], onDelete: Cascade)
@@ -526,20 +600,20 @@ model ExternalAccountMapping {
 }
 
 model RiskFinding {
-  id                    String    @id @default(uuid())
-  organizationId        String
-  employeeId            String?
-  title                 String
-  severity              RiskLevel
-  category              String
-  affectedResource      String
-  detectionReason       String
-  evidenceSource        String
-  isConfirmed           Boolean   @default(true)
-  status                String    @default("OPEN")
-  recommendedAction     String
-  detectedAt            DateTime  @default(now())
-  resolvedAt            DateTime?
+  id                String    @id @default(uuid())
+  organizationId    String
+  employeeId        String?
+  title             String
+  severity          RiskLevel
+  category          String
+  affectedResource  String
+  detectionReason   String
+  evidenceSource    String
+  isConfirmed       Boolean   @default(true)
+  status            String    @default("OPEN")
+  recommendedAction String
+  detectedAt        DateTime  @default(now())
+  resolvedAt        DateTime?
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   employee     Employee?    @relation(fields: [employeeId], references: [id], onDelete: SetNull)
@@ -548,7 +622,7 @@ model RiskFinding {
 }
 
 model Notification {
-  id             String   @id @default(uuid())
+  id             String    @id @default(uuid())
   organizationId String
   userId         String?
   targetRole     UserRole?
@@ -557,8 +631,8 @@ model Notification {
   category       String
   entityType     String?
   entityId       String?
-  isRead         Boolean  @default(false)
-  createdAt      DateTime @default(now())
+  isRead         Boolean   @default(false)
+  createdAt      DateTime  @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
@@ -578,4 +652,254 @@ model CopilotMessage {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
   @@index([organizationId, userId, createdAt])
+}
+
+// -----------------------------------------------------------------------------
+// Privacy requests and DSAR fulfillment (additive; isolated from lifecycle data)
+// -----------------------------------------------------------------------------
+
+model PrivacyRequest {
+  id                     String                 @id @default(uuid())
+  organizationId         String
+  reference              String
+  trackingTokenHash      String
+  trackingTokenExpiresAt DateTime?
+  requestType            PrivacyRequestType
+  status                 PrivacyRequestStatus   @default(SUBMITTED)
+  identityStatus         PrivacyIdentityStatus  @default(UNVERIFIED)
+  subjectCategory        PrivacySubjectCategory
+  requesterName          String
+  requesterEmail         String
+  description            String                 @db.Text
+  correctionField        String?
+  correctionValue        String?                @db.Text
+  privacyNoticeAccepted  Boolean                @default(false)
+  verificationTokenHash  String?
+  verificationExpiresAt  DateTime?
+  verificationSentAt     DateTime?
+  verificationAttempts   Int                    @default(0)
+  verifiedAt             DateTime?
+  assignedToId           String?
+  dueAt                  DateTime
+  framework              String                 @default("UNSPECIFIED")
+  executionMode          ExecutionMode          @default(SANDBOX)
+  planVersion            Int                    @default(0)
+  planHash               String?
+  closedAt               DateTime?
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
+
+  organization  Organization            @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  assignee      User?                   @relation("PrivacyAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  events        PrivacyRequestEvent[]
+  items         PrivacyDiscoveredItem[]
+  actions       PrivacyAction[]
+  approvals     PrivacyApproval[]
+  verifications PrivacyVerification[]
+  exports       PrivacyExport[]
+
+  @@unique([organizationId, reference])
+  @@index([organizationId, status, dueAt])
+  @@index([organizationId, requesterEmail])
+  @@index([assignedToId, status])
+}
+
+model PrivacyRequestEvent {
+  id             String   @id @default(uuid())
+  organizationId String
+  requestId      String
+  actorId        String?
+  action         String
+  fromStatus     String?
+  toStatus       String?
+  result         String   @default("SUCCESS")
+  evidenceHash   String?
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  request      PrivacyRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@index([requestId, createdAt])
+}
+
+model PrivacyDiscoveredItem {
+  id                  String        @id @default(uuid())
+  organizationId      String
+  requestId           String
+  source              String
+  resourceReference   String
+  title               String
+  dataCategory        String
+  sensitivity         String        @default("PERSONAL")
+  matchEvidence       String
+  confidence          Float
+  subjectRelationship String        @default("REQUESTER")
+  proposedOperation   String
+  retentionStatus     String        @default("NOT_EVALUATED")
+  capabilityStatus    String        @default("SANDBOX")
+  executionMode       ExecutionMode @default(SANDBOX)
+  piiFindings         Json?
+  metadata            Json?
+  createdAt           DateTime      @default(now())
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  request      PrivacyRequest  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  actions      PrivacyAction[]
+
+  @@unique([requestId, source, resourceReference])
+  @@index([organizationId, dataCategory])
+}
+
+model PrivacyAction {
+  id             String              @id @default(uuid())
+  organizationId String
+  requestId      String
+  itemId         String?
+  operation      String
+  reason         String
+  riskLevel      RiskLevel           @default(MEDIUM)
+  executionMode  ExecutionMode       @default(SANDBOX)
+  status         PrivacyActionStatus @default(PENDING)
+  planVersion    Int
+  planHash       String
+  idempotencyKey String              @unique
+  inputPayload   Json?
+  result         Json?
+  errorMessage   String?
+  executedAt     DateTime?
+  verifiedAt     DateTime?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  organization Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  request      PrivacyRequest         @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  item         PrivacyDiscoveredItem? @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  verification PrivacyVerification?
+
+  @@index([organizationId, status])
+  @@index([requestId, planVersion])
+}
+
+model PrivacyApproval {
+  id             String         @id @default(uuid())
+  organizationId String
+  requestId      String
+  requestedById  String
+  approverId     String?
+  requiredRole   UserRole
+  status         ApprovalStatus @default(PENDING)
+  planVersion    Int
+  planHash       String
+  comments       String?
+  createdAt      DateTime       @default(now())
+  decidedAt      DateTime?
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  request      PrivacyRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  requestedBy  User           @relation("PrivacyApprovalRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+  approver     User?          @relation("PrivacyApprovalDecider", fields: [approverId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, status, requiredRole])
+  @@index([requestId, planVersion])
+}
+
+model PrivacyVerification {
+  id             String   @id @default(uuid())
+  organizationId String
+  requestId      String
+  actionId       String   @unique
+  result         String
+  method         String
+  evidenceHash   String
+  details        Json?
+  verifiedById   String?
+  createdAt      DateTime @default(now())
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  request      PrivacyRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  action       PrivacyAction  @relation(fields: [actionId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@index([requestId, result])
+}
+
+model PrivacyExport {
+  id             String    @id @default(uuid())
+  organizationId String
+  requestId      String
+  artifactHash   String
+  expiresAt      DateTime
+  createdById    String
+  downloadedAt   DateTime?
+  createdAt      DateTime  @default(now())
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  request      PrivacyRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, expiresAt])
+}
+
+model PrivacyRetentionPolicy {
+  id                String   @id @default(uuid())
+  organizationId    String
+  name              String
+  dataCategory      String
+  jurisdiction      String   @default("ILLUSTRATIVE")
+  retentionDays     Int?
+  legalBasis        String
+  erasureEligible   Boolean  @default(false)
+  anonymizeEligible Boolean  @default(false)
+  approvalRole      UserRole @default(HR_ADMIN)
+  version           Int      @default(1)
+  isIllustrative    Boolean  @default(true)
+  isActive          Boolean  @default(true)
+  effectiveAt       DateTime @default(now())
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, dataCategory, version])
+  @@index([organizationId, isActive])
+}
+
+model PrivacyLegalHold {
+  id                String    @id @default(uuid())
+  organizationId    String
+  resourceReference String?
+  dataCategory      String?
+  reason            String
+  active            Boolean   @default(true)
+  createdById       String
+  releasedById      String?
+  releasedAt        DateTime?
+  createdAt         DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, active])
+  @@index([organizationId, resourceReference])
+}
+
+model PrivacySandboxRecord {
+  id                String   @id @default(uuid())
+  organizationId    String
+  subjectName       String
+  subjectEmail      String
+  source            String
+  resourceReference String
+  title             String
+  dataCategory      String
+  sensitivity       String   @default("PERSONAL")
+  payload           Json
+  lastOperation     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, source, resourceReference])
+  @@index([organizationId, subjectEmail])
 }

@@ -53,6 +53,7 @@ export function OffboardingConsolePage() {
     queryKey: ["employee", employeeId, "footprint"],
     queryFn: () => fetchEmployeeFootprint(employeeId!),
     enabled: Boolean(employeeId),
+    staleTime: 60_000,
   });
 
   const invalidateWorkflow = () => {
@@ -454,8 +455,12 @@ export function OffboardingConsolePage() {
         <section className="lg:col-span-3 rounded-xl border border-slate-200 bg-white p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-slate-900">Digital Footprint</h2>
-            <span className="text-[11px] text-slate-400">
-              {(fp?.applicationAccess.length ?? 0) + (fp?.hardwareAssets.length ?? 0) + (fp?.softwareLicenses.length ?? 0)} items
+            <span className="text-[11px] text-slate-400" aria-live="polite">
+              {footprintQuery.isLoading
+                ? "Loading…"
+                : footprintQuery.isError
+                  ? "Unavailable"
+                  : `${(fp?.applicationAccess.length ?? 0) + (fp?.hardwareAssets.length ?? 0) + (fp?.softwareLicenses.length ?? 0)} items`}
             </span>
           </div>
           <div className="space-y-2 text-xs">
@@ -493,11 +498,32 @@ export function OffboardingConsolePage() {
               </div>
             )}
             {!fp && (
-              <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-5 text-center text-xs leading-relaxed text-slate-500">
-                {footprintQuery.isError
-                  ? "Footprint details could not be loaded. Use Scan Footprint above to retry."
-                  : "Loading employee footprint details…"}
-              </div>
+              footprintQuery.isError ? (
+                <div className="rounded-lg border border-rose-100 bg-rose-50/70 px-3 py-4 text-center">
+                  <p className="text-xs leading-relaxed text-rose-700">
+                    Footprint details could not be loaded. Your workflow is still available.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void footprintQuery.refetch()}
+                    className="mt-3 rounded-md border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                  >
+                    Retry details
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-2" role="status" aria-live="polite">
+                  <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
+                    <div className="h-3 w-20 animate-pulse rounded bg-slate-200" />
+                    <div className="mt-2 h-3 w-36 animate-pulse rounded bg-slate-200" />
+                  </div>
+                  <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
+                    <div className="h-3 w-24 animate-pulse rounded bg-slate-200" />
+                    <div className="mt-2 h-3 w-32 animate-pulse rounded bg-slate-200" />
+                  </div>
+                  <p className="px-1 text-[11px] text-slate-500">Loading employee footprint details…</p>
+                </div>
+              )
             )}
           </div>
         </section>
@@ -515,7 +541,11 @@ export function OffboardingConsolePage() {
             </ReactFlow>
             {nodes.length === 0 && (
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center text-xs text-slate-500">
-                Scan the employee footprint to map connected accounts, devices, and licenses.
+                {footprintQuery.isLoading
+                  ? "Loading connected accounts, devices, and licenses…"
+                  : footprintQuery.isError
+                    ? "Footprint details could not be loaded. Retry in Digital Footprint."
+                    : "Scan the employee footprint to map connected accounts, devices, and licenses."}
               </div>
             )}
           </div>

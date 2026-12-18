@@ -17,9 +17,17 @@ const TONE_MAP = {
   emerald: "text-emerald-600 bg-emerald-50",
 };
 
+const ACCENT_MAP = {
+  default: "border-t-slate-300",
+  indigo: "border-t-indigo-500",
+  amber: "border-t-amber-500",
+  rose: "border-t-rose-500",
+  emerald: "border-t-emerald-500",
+};
+
 export function MetricCard({ label, value, hint, icon: Icon, tone = "default" }: MetricCardProps) {
   return (
-    <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-slate-300/90 transition-colors">
+    <div className={cn("rounded-xl border border-t-2 border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition hover:border-slate-300/90 hover:shadow-sm sm:p-5", ACCENT_MAP[tone])}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-slate-500">{label}</span>
         {Icon && (
@@ -28,7 +36,7 @@ export function MetricCard({ label, value, hint, icon: Icon, tone = "default" }:
           </span>
         )}
       </div>
-      <div className="mt-2.5 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+      <div className="mt-2.5 text-2xl font-semibold tracking-tight text-slate-950 tabular-nums sm:text-3xl">
         {value}
       </div>
       {hint && <p className="mt-1 text-[11px] text-slate-500">{hint}</p>}

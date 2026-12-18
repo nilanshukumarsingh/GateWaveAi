@@ -1,6 +1,6 @@
 import type { AuthenticatedUser } from "@gateweave/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { getCurrentUser, login as apiLogin, logout as apiLogout } from "../services/authService";
 
 interface AuthContextValue {
@@ -14,16 +14,20 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
+  const [signedOut, setSignedOut] = useState(false);
 
-  const { data: user = null, isLoading } = useQuery({
+  const { data: cachedUser = null, isLoading: isCheckingSession } = useQuery({
     queryKey: ["auth", "me"],
     queryFn: getCurrentUser,
     retry: false,
     staleTime: 60_000,
   });
+  const user = signedOut ? null : cachedUser;
+  const isLoading = isCheckingSession && !signedOut;
 
   const login = async (email: string, password: string) => {
     const loggedInUser = await apiLogin(email, password);
+    setSignedOut(false);
     queryClient.setQueryData(["auth", "me"], loggedInUser);
     await queryClient.invalidateQueries({ queryKey: ["employees"] });
     await queryClient.invalidateQueries({ queryKey: ["dashboard"] });
@@ -31,10 +35,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
+    setSignedOut(true);
     await queryClient.cancelQueries({ queryKey: ["auth", "me"] });
     await apiLogout().catch(() => undefined);
-    queryClient.clear();
     queryClient.setQueryData(["auth", "me"], null);
+    queryClient.removeQueries({
+      predicate: (query) => query.queryKey[0] !== "auth",
+    });
   };
 
   return (

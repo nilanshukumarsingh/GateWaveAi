@@ -157,33 +157,33 @@ export function EmployeesPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[760px] text-left text-xs">
               <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
                 <tr>
-                  <th className="px-4 py-3 font-medium">Code</th>
+                  <th className="whitespace-nowrap px-4 py-3 font-medium">Code</th>
                   <th className="px-4 py-3 font-medium">Employee</th>
-                  <th className="px-4 py-3 font-medium">Department</th>
-                  <th className="px-4 py-3 font-medium">Manager</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 text-right font-medium">Profile</th>
+                  <th className="whitespace-nowrap px-4 py-3 font-medium">Department</th>
+                  <th className="whitespace-nowrap px-4 py-3 font-medium">Manager</th>
+                  <th className="whitespace-nowrap px-4 py-3 font-medium">Status</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-right font-medium">Profile</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {employeesQuery.data?.employees.map((emp) => (
                   <tr key={emp.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3 font-mono text-slate-500">{emp.employeeCode}</td>
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-slate-500">{emp.employeeCode}</td>
                     <td className="px-4 py-3">
                       <div className="font-medium text-slate-900">{emp.fullName}</div>
                       <div className="text-slate-500">
                         {emp.designation} • {emp.email}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-slate-700">{emp.department.name}</td>
-                    <td className="px-4 py-3 text-slate-600">{emp.manager?.fullName ?? "—"}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-slate-700">{emp.department.name}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-slate-600">{emp.manager?.fullName ?? "—"}</td>
                     <td className="px-4 py-3">
                       <StatusBadge value={emp.lifecycleStatus} />
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="whitespace-nowrap px-4 py-3 text-right">
                       <Link
                         to={`/employees/${emp.id}`}
                         className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-indigo-300 hover:text-indigo-700"

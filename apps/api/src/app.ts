@@ -19,6 +19,7 @@ import { integrationsRouter, mcpRouter } from "./modules/integrations/integratio
 import { knowledgeRouter } from "./modules/knowledge/knowledge.router.js";
 import { mappingsRouter } from "./modules/mappings/mappings.router.js";
 import { notificationsRouter } from "./modules/notifications/notifications.router.js";
+import { privacyRouter } from "./modules/privacy/privacy.router.js";
 import { orgRouter } from "./modules/org/org.router.js";
 import { riskRouter } from "./modules/risk/risk.router.js";
 import { subscriptionsRouter } from "./modules/subscriptions/subscriptions.router.js";
@@ -69,6 +70,7 @@ export function createApp() {
   app.use("/api/v1/notifications", notificationsRouter);
   app.use("/api/v1/mappings", mappingsRouter);
   app.use("/api/v1/org", orgRouter);
+  app.use("/api/v1/privacy", privacyRouter);
   app.use("/api/v1/dev", devRouter);
 
   app.use(notFoundHandler);

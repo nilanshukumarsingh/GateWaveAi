@@ -76,4 +76,13 @@ All seeded demo accounts use the development password `GateWeaveDemo@2026` and a
 - [Flagship Demo Guide](docs/DEMO_GUIDE.md)
 - [Final Setup Guide](docs/FINAL_SETUP.md)
 - [Implementation Progress](docs/PROGRESS.md)
+- [Privacy / DSAR Architecture](docs/DSAR_ARCHITECTURE.md)
+- [Privacy Security Notes](docs/PRIVACY_SECURITY.md)
+- [Privacy Demo Guide](docs/PRIVACY_DEMO_GUIDE.md)
+- [Privacy Setup](docs/PRIVACY_SETUP.md)
+- [Privacy Limitations](docs/PRIVACY_LIMITATIONS.md)
+
+## Privacy Governance (Demonstration)
+
+The privacy module adds an organization-scoped request portal at `/privacy/request` and reviewer console at `/privacy`. It supports exact-identity review, internal HRMS and fictional sandbox discovery, policy and legal-hold checks, versioned plans, distinct approvals, scoped sandbox correction/erasure, independent verification and an expiring sanitized JSON response. External provider privacy discovery/writes and jurisdiction-specific legal deadline rules are not implemented; see the limitations document before using real data.
 

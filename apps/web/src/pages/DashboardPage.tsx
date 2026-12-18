@@ -74,12 +74,12 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
             Workspace Overview
           </h1>
-          <p className="text-xs text-slate-500">
+          <p className="mt-1 text-sm text-slate-500">
             {user?.organizationName} • Scope: {overviewQuery.data?.scope} • Live PostgreSQL metrics
           </p>
         </div>
@@ -88,21 +88,21 @@ export function DashboardPage() {
           {(user?.role === "ORG_ADMIN" || user?.role === "HR_ADMIN") && (
             <Link
               to="/offboarding"
-              className="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-700"
+              className="rounded-lg bg-indigo-600 px-3.5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"
             >
               Open Offboarding Console
             </Link>
           )}
           <Link
             to="/copilot"
-            className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
             Ask AI Copilot
           </Link>
         </div>
       </div>
 
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <MetricCard
           label="Total Employees"
           value={metrics?.totalEmployees ?? 0}
@@ -144,7 +144,7 @@ export function DashboardPage() {
             </div>
             <UserCheck className="h-4 w-4 text-slate-400" />
           </div>
-          <div className="h-60">
+          <div className="h-60 sm:h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={lifecycleChartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />

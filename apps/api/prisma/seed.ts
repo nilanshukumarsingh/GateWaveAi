@@ -18,6 +18,44 @@ import {
 
 const prisma = new PrismaClient();
 
+async function seedPrivacyDemo(organizationId: string) {
+  const policies = [
+    { name: "Fictional customer profile review", dataCategory: "CRM_CONTACT", jurisdiction: "ILLUSTRATIVE_DEMO", retentionDays: 90, legalBasis: "Illustrative demo policy. Confirm the applicable rule with counsel before use.", erasureEligible: true, anonymizeEligible: true, approvalRole: UserRole.HR_ADMIN },
+    { name: "Fictional shared-message review", dataCategory: "SHARED_MESSAGE", jurisdiction: "ILLUSTRATIVE_DEMO", retentionDays: null, legalBasis: "Shared communications require contextual review; no automatic deletion is configured.", erasureEligible: false, anonymizeEligible: true, approvalRole: UserRole.HR_ADMIN },
+    { name: "Fictional finance retention", dataCategory: "FINANCIAL_RECORD", jurisdiction: "ILLUSTRATIVE_DEMO", retentionDays: 2555, legalBasis: "Illustrative retention example only; not legal advice.", erasureEligible: false, anonymizeEligible: false, approvalRole: UserRole.HR_ADMIN },
+    { name: "Fictional candidate resume review", dataCategory: "CANDIDATE_RESUME", jurisdiction: "ILLUSTRATIVE_DEMO", retentionDays: 30, legalBasis: "Illustrative demo policy. Confirm the applicable rule with counsel before use.", erasureEligible: true, anonymizeEligible: true, approvalRole: UserRole.HR_ADMIN },
+  ];
+  for (const policy of policies) {
+    await prisma.privacyRetentionPolicy.upsert({
+      where: { organizationId_dataCategory_version: { organizationId, dataCategory: policy.dataCategory, version: 1 } },
+      create: { organizationId, ...policy, version: 1, isIllustrative: true },
+      update: {},
+    });
+  }
+
+  const oldDate = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  const records = [
+    { subjectName: "Rahul Mehta", subjectEmail: "rahul@example.test", source: "CRM Sandbox", resourceReference: "sandbox-crm-rahul-001", title: "Customer contact profile", dataCategory: "CRM_CONTACT", sensitivity: "PERSONAL", payload: { name: "Rahul Mehta", email: "rahul@example.test", phone: "+1 202-555-0147", customerId: "CUST-DEMO-1024", note: "Primary contact. Priya Nair can be reached at priya@example.test or +1 202-555-0188." }, createdAt: oldDate(120) },
+    { subjectName: "Rahul Mehta", subjectEmail: "rahul@example.test", source: "Slack Sandbox", resourceReference: "sandbox-slack-rahul-001", title: "Shared project message", dataCategory: "SHARED_MESSAGE", sensitivity: "PERSONAL_AND_THIRD_PARTY", payload: { channel: "#demo-project", text: "Rahul Mehta shared the draft with Priya Nair (priya@example.test). Contact her at +1 202-555-0188 for review.", thirdPartyEmail: "priya@example.test" }, createdAt: oldDate(45) },
+    { subjectName: "Rahul Mehta", subjectEmail: "rahul@example.test", source: "Finance Sandbox", resourceReference: "sandbox-finance-rahul-001", title: "Illustrative invoice record", dataCategory: "FINANCIAL_RECORD", sensitivity: "FINANCIAL", payload: { customerId: "CUST-DEMO-1024", invoiceReference: "INV-DEMO-2048", amount: "125.00", currency: "USD", contactEmail: "rahul@example.test" }, createdAt: oldDate(600) },
+    { subjectName: "Rahul Mehta", subjectEmail: "rahul@example.test", source: "ATS Sandbox", resourceReference: "sandbox-ats-rahul-001", title: "Candidate resume record", dataCategory: "CANDIDATE_RESUME", sensitivity: "PERSONAL", payload: { name: "Rahul Mehta", email: "rahul@example.test", phone: "+1 202-555-0147", position: "Platform Engineer", resumeSummary: "Fictional candidate profile for a privacy workflow demonstration." }, createdAt: oldDate(60) },
+  ];
+  for (const record of records) {
+    const { createdAt, ...data } = record;
+    await prisma.privacySandboxRecord.upsert({
+      where: { organizationId_source_resourceReference: { organizationId, source: record.source, resourceReference: record.resourceReference } },
+      create: { organizationId, ...data, createdAt },
+      update: {},
+    });
+  }
+  const heldRecord = await prisma.privacyLegalHold.findFirst({ where: { organizationId, resourceReference: "sandbox-finance-rahul-001", active: true } });
+  if (!heldRecord) {
+    await prisma.privacyLegalHold.create({
+      data: { organizationId, resourceReference: "sandbox-finance-rahul-001", dataCategory: "FINANCIAL_RECORD", reason: "Illustrative legal hold for the fictional privacy demonstration dataset.", createdById: "SYSTEM_SEED" },
+    });
+  }
+}
+
 async function main() {
   console.log("Seeding GateWeave AI database...");
 
@@ -26,7 +64,8 @@ async function main() {
   });
 
   if (existingOrg) {
-    console.log("Organization 'acme-technologies' already exists. Skipping duplicate seed.");
+    await seedPrivacyDemo(existingOrg.id);
+    console.log("Organization 'acme-technologies' already exists. Added missing fictional privacy demo data without overwriting workspace records.");
     return;
   }
 
@@ -777,6 +816,8 @@ async function main() {
       },
     },
   });
+
+  await seedPrivacyDemo(org.id);
 
   console.log("Seed completed successfully for Acme Technologies.");
 }

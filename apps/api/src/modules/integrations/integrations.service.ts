@@ -65,6 +65,22 @@ export async function updateIntegrationConfig(
     throw new AppError(404, "INTEGRATION_NOT_FOUND", "Integration not found");
   }
 
+  if (input.executionMode === ExecutionMode.LIVE) {
+    const liveProviderConfigured =
+      (existing.provider === "GITHUB" && isGitHubConfigured()) ||
+      ((existing.provider === "GOOGLE_DRIVE" || existing.provider === "GOOGLE_DOCS") &&
+        isGoogleConfigured()) ||
+      (existing.provider === "DISCORD" && isDiscordConfigured());
+
+    if (!liveProviderConfigured || existing.connectionStatus !== ConnectionStatus.CONNECTED) {
+      throw new AppError(
+        409,
+        "LIVE_MODE_UNAVAILABLE",
+        "Test and connect a supported provider before enabling live actions."
+      );
+    }
+  }
+
   const mergedMeta = {
     ...((existing.configurationMetadata as Record<string, unknown> | null) ?? {}),
     ...(input.configurationMetadata ?? {}),

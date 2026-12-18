@@ -43,6 +43,7 @@ enum IntegrationProvider {
 }
 
 enum ConnectionStatus {
+  NOT_CONFIGURED
   CONNECTED
   DISCONNECTED
   ERROR

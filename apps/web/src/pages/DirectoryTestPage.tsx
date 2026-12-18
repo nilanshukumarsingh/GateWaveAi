@@ -1,6 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
-import { LogOut, Search, ShieldCheck, Users } from "lucide-react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Cable, LogOut, Radar, Search, ShieldCheck, Users } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "../context/AuthContext";
 import {
@@ -8,6 +9,7 @@ import {
   fetchDepartments,
   fetchEmployeeFootprint,
   fetchEmployees,
+  scanEmployeeFootprint,
 } from "../services/employeeService";
 
 export function DirectoryTestPage() {
@@ -44,6 +46,21 @@ export function DirectoryTestPage() {
     enabled: Boolean(selectedEmployeeId),
   });
 
+  const scanMutation = useMutation({
+    mutationFn: (employeeId: string) => scanEmployeeFootprint(employeeId),
+    onSuccess: (scan) => {
+      toast.success(
+        `Scan complete: ${scan.discoveredExternalResources.length} discovered, ${scan.discrepancies.length} discrepancies`
+      );
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : "Footprint scan failed");
+    },
+  });
+
+  const canScan =
+    user?.role === "ORG_ADMIN" || user?.role === "HR_ADMIN" || user?.role === "IT_ADMIN";
+
   const handleLogout = async () => {
     await logout();
     toast.success("Signed out");
@@ -65,14 +82,23 @@ export function DirectoryTestPage() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700 cursor-pointer"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            Sign Out
-          </button>
+          <div className="flex items-center gap-2">
+            <Link
+              to="/integrations"
+              className="inline-flex items-center gap-2 rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-3 py-2 text-xs font-medium text-indigo-300 hover:bg-indigo-500/20"
+            >
+              <Cable className="h-3.5 w-3.5" />
+              Integrations & MCP
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700 cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Sign Out
+            </button>
+          </div>
         </header>
 
         {overviewQuery.data && (
@@ -210,7 +236,20 @@ export function DirectoryTestPage() {
           </section>
 
           <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-3">
-            <h2 className="text-sm font-semibold text-white">Digital Footprint</h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-white">Digital Footprint</h2>
+              {selectedEmployeeId && canScan && (
+                <button
+                  type="button"
+                  disabled={scanMutation.isPending}
+                  onClick={() => scanMutation.mutate(selectedEmployeeId)}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50 cursor-pointer"
+                >
+                  <Radar className="h-3 w-3" />
+                  {scanMutation.isPending ? "Scanning..." : "Scan Footprint"}
+                </button>
+              )}
+            </div>
             {!selectedEmployeeId ? (
               <p className="text-xs text-slate-400">
                 Select an employee to inspect their recorded access grants, hardware, licenses, and

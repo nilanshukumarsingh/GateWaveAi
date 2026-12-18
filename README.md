@@ -67,3 +67,10 @@ All seeded demo accounts use the development password `GateWeaveDemo@2026` and a
 | `MANAGER` | Priya Nair | `priya.manager@acme.test` |
 | `EMPLOYEE` | Rohan Verma | `rohan.verma@acme.test` |
 
+## Documentation
+- [Project Context](docs/PROJECT_CONTEXT.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Integrations Setup (GitHub, Google OAuth, Discord)](docs/INTEGRATIONS_SETUP.md)
+- [MCP Tool Inventory & Verification](docs/MCP_TOOLS.md)
+- [Implementation Progress](docs/PROGRESS.md)
+

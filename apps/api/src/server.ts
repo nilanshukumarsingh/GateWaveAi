@@ -1,6 +1,7 @@
 import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { prisma } from "./config/prisma.js";
+import { mcpClient } from "./mcp/client.js";
 
 const app = createApp();
 
@@ -14,6 +15,7 @@ const server = app.listen(env.PORT, () => {
 async function shutdown(signal: string) {
   console.log(`Received ${signal}. Shutting down gracefully...`);
   server.close(async () => {
+    await mcpClient.close().catch(() => undefined);
     await prisma.$disconnect().catch(() => undefined);
     process.exit(0);
   });

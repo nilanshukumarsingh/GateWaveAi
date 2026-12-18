@@ -5,6 +5,7 @@ import type {
   DigitalFootprintDto,
   EmployeeDetailDto,
   EmployeeSummaryDto,
+  FootprintScanResultDto,
 } from "@gateweave/shared";
 import { apiClient } from "../lib/apiClient";
 
@@ -52,6 +53,16 @@ export async function fetchEmployeeFootprint(id: string): Promise<DigitalFootpri
     throw new Error(response.data.error?.message ?? "Failed to fetch digital footprint");
   }
   return response.data.data.footprint;
+}
+
+export async function scanEmployeeFootprint(id: string): Promise<FootprintScanResultDto> {
+  const response = await apiClient.post<ApiResponse<{ scan: FootprintScanResultDto }>>(
+    `/employees/${id}/digital-footprint/scan`
+  );
+  if (!response.data.success || !response.data.data) {
+    throw new Error(response.data.error?.message ?? "Failed to scan digital footprint");
+  }
+  return response.data.data.scan;
 }
 
 export async function fetchDepartments(): Promise<DepartmentDto[]> {

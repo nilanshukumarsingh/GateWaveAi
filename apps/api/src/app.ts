@@ -8,6 +8,7 @@ import { dashboardRouter } from "./modules/dashboard/dashboard.router.js";
 import { departmentsRouter } from "./modules/departments/departments.router.js";
 import { employeesRouter } from "./modules/employees/employees.router.js";
 import { healthRouter } from "./modules/health/health.router.js";
+import { integrationsRouter, mcpRouter } from "./modules/integrations/integrations.router.js";
 
 export function createApp() {
   const app = express();
@@ -26,6 +27,8 @@ export function createApp() {
   app.use("/api/v1/departments", departmentsRouter);
   app.use("/api/v1/employees", employeesRouter);
   app.use("/api/v1/dashboard", dashboardRouter);
+  app.use("/api/v1/integrations", integrationsRouter);
+  app.use("/api/v1/mcp", mcpRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

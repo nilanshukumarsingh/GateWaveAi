@@ -4,6 +4,7 @@ import { Toaster } from "sonner";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
 import { DirectoryTestPage } from "./pages/DirectoryTestPage";
+import { IntegrationsTestPage } from "./pages/IntegrationsTestPage";
 import { LoginPage } from "./pages/LoginPage";
 
 const queryClient = new QueryClient();
@@ -17,6 +18,7 @@ export function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route element={<ProtectedRoute />}>
               <Route path="/" element={<DirectoryTestPage />} />
+              <Route path="/integrations" element={<IntegrationsTestPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

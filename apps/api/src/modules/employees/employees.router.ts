@@ -14,6 +14,7 @@ import {
   listEmployees,
   updateEmployee,
 } from "./employees.service.js";
+import { scanEmployeeDigitalFootprint } from "./footprint-scan.service.js";
 
 export const employeesRouter = Router();
 
@@ -77,3 +78,17 @@ employeesRouter.get("/:id/digital-footprint", async (req, res, next) => {
     next(error);
   }
 });
+
+employeesRouter.post(
+  "/:id/digital-footprint/scan",
+  authorizeRoles("ORG_ADMIN", "HR_ADMIN", "IT_ADMIN"),
+  async (req, res, next) => {
+    try {
+      const { id } = employeeIdParamSchema.parse(req.params);
+      const scan = await scanEmployeeDigitalFootprint(req.auth!, id);
+      sendSuccess(res, { scan }, 200);
+    } catch (error) {
+      next(error);
+    }
+  }
+);

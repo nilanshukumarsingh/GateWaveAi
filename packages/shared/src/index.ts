@@ -200,3 +200,77 @@ export interface DashboardOverviewDto {
     createdAt: string;
   }>;
 }
+
+export type McpToolClassification = "READ" | "WRITE";
+
+export interface McpToolMetadata {
+  name: string;
+  description: string;
+  provider: IntegrationProvider;
+  classification: McpToolClassification;
+  requiresApproval: boolean;
+  riskLevel: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+  supportedModes: ExecutionMode[];
+  inputSchema?: Record<string, unknown>;
+}
+
+export interface McpToolExecutionResult<T = Record<string, unknown>> {
+  success: boolean;
+  provider: IntegrationProvider;
+  toolName: string;
+  executionMode: ExecutionMode;
+  status: "SUCCESSFUL" | "FAILED" | "MANUAL_REVIEW" | "NOT_CONFIGURED";
+  message: string;
+  data: T;
+  executedAt: string;
+  errorCode?: string;
+}
+
+export interface VerificationResult<T = Record<string, unknown>> {
+  verified: boolean;
+  executionMode: ExecutionMode;
+  expectedState: string;
+  observedState: string;
+  checkedAt: string;
+  evidence: T;
+  limitations?: string[];
+}
+
+export interface IntegrationDto {
+  id: string;
+  provider: IntegrationProvider;
+  displayName: string;
+  connectionStatus: "NOT_CONFIGURED" | "CONNECTED" | "DISCONNECTED" | "ERROR" | "SANDBOX_ONLY";
+  executionMode: ExecutionMode;
+  supportedCapabilities: string[];
+  lastSyncedAt: string | null;
+  lastError: string | null;
+}
+
+export interface FootprintScanResultDto {
+  employeeId: string;
+  scannedAt: string;
+  recordedResources: DigitalFootprintDto["applicationAccess"];
+  discoveredExternalResources: Array<{
+    provider: IntegrationProvider;
+    executionMode: ExecutionMode;
+    externalAccountId: string;
+    resourceName: string;
+    permissionLevel: string;
+    source: "LIVE_PROVIDER" | "SANDBOX_STATE";
+  }>;
+  activePermissions: string[];
+  missingPermissions: string[];
+  discrepancies: Array<{
+    type: "UNRECORDED_EXTERNAL_ACCESS" | "MISSING_EXTERNAL_ACCESS" | "PERMISSION_MISMATCH";
+    provider: IntegrationProvider;
+    resourceName: string;
+    details: string;
+  }>;
+  hardwareAssets: DigitalFootprintDto["hardwareAssets"];
+  licenseAssignments: DigitalFootprintDto["softwareLicenses"];
+  uncheckedProviders: Array<{
+    provider: IntegrationProvider;
+    reason: string;
+  }>;
+}

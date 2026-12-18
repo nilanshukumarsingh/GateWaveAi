@@ -21,6 +21,20 @@ export async function testIntegration(id: string): Promise<IntegrationDto> {
   return response.data.data.integration;
 }
 
+export async function updateIntegrationMode(
+  id: string,
+  executionMode: "LIVE" | "SANDBOX"
+): Promise<IntegrationDto> {
+  const response = await apiClient.patch<ApiResponse<{ integration: IntegrationDto }>>(
+    `/integrations/${id}`,
+    { executionMode }
+  );
+  if (!response.data.success || !response.data.data) {
+    throw new Error(response.data.error?.message ?? "Failed to update execution mode");
+  }
+  return response.data.data.integration;
+}
+
 export async function fetchMcpTools(): Promise<McpToolMetadata[]> {
   const response = await apiClient.get<ApiResponse<{ tools: McpToolMetadata[] }>>("/mcp/tools");
   if (!response.data.success || !response.data.data) {

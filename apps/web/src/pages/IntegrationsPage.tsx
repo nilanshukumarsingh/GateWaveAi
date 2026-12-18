@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { useAuth } from "../context/AuthContext";
 import { fetchEmployees } from "../services/employeeService";
-import { fetchIntegrations, fetchMcpTools, testIntegration } from "../services/integrationService";
+import { fetchIntegrations, fetchMcpTools, testIntegration, updateIntegrationMode } from "../services/integrationService";
 import { governanceApi } from "../services/platformService";
 
 export function IntegrationsPage() {
@@ -48,6 +48,16 @@ export function IntegrationsPage() {
     mutationFn: testIntegration,
     onSuccess: (updated) => {
       toast.success(`${updated.displayName}: ${updated.connectionStatus}`);
+      void queryClient.invalidateQueries({ queryKey: ["integrations"] });
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const modeMutation = useMutation({
+    mutationFn: ({ id, mode }: { id: string; mode: "LIVE" | "SANDBOX" }) =>
+      updateIntegrationMode(id, mode),
+    onSuccess: (updated) => {
+      toast.success(`${updated.provider} switched to ${updated.executionMode} mode`);
       void queryClient.invalidateQueries({ queryKey: ["integrations"] });
     },
     onError: (err: Error) => toast.error(err.message),
@@ -97,8 +107,10 @@ export function IntegrationsPage() {
 
         <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
           <Bot className="h-4 w-4 text-indigo-600" />
-          <span className="font-medium text-slate-700">Gemini AI:</span>
-          <StatusBadge value={aiStatusQuery.data?.mode ?? "DETERMINISTIC_DEMO"} />
+          <span className="font-medium text-slate-700">Gemini API key:</span>
+          <StatusBadge
+            value={aiStatusQuery.data?.configured ? "CONFIGURED" : "NOT CONFIGURED"}
+          />
         </div>
       </div>
 
@@ -123,9 +135,19 @@ export function IntegrationsPage() {
             </div>
 
             <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-500">Status</span>
+              <span className="text-slate-500">API connection</span>
               <StatusBadge value={integration.connectionStatus} />
             </div>
+
+            {integration.provider === "GITHUB" && (
+              <p className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] leading-relaxed text-amber-900">
+                {integration.executionMode === "SANDBOX"
+                  ? integration.connectionStatus === "CONNECTED"
+                    ? "GitHub is reachable. Workflow changes are simulated and will not modify GitHub."
+                    : "Workflow changes are simulated and will not modify GitHub."
+                  : "Live mode: approved workflow actions can change your GitHub organization."}
+              </p>
+            )}
 
             <div className="flex items-center justify-between text-xs">
               <span className="text-slate-500">MCP Tools</span>
@@ -140,17 +162,52 @@ export function IntegrationsPage() {
               </div>
             )}
 
-            <button
-              type="button"
-              disabled={testMutation.isPending}
-              onClick={() => testMutation.mutate(integration.id)}
-              className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 ${testMutation.isPending ? "animate-spin" : ""}`}
-              />
-              Test Connection
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={testMutation.isPending}
+                onClick={() => testMutation.mutate(integration.id)}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${testMutation.isPending ? "animate-spin" : ""}`}
+                />
+                Test Connection
+              </button>
+
+              {(integration.provider === "GITHUB" ||
+                integration.provider === "GOOGLE_DRIVE" ||
+                integration.provider === "GOOGLE_DOCS" ||
+                integration.provider === "DISCORD") && (
+                <button
+                  type="button"
+                  disabled={
+                    modeMutation.isPending ||
+                    (integration.executionMode === "SANDBOX" &&
+                      integration.connectionStatus !== "CONNECTED")
+                  }
+                  onClick={() =>
+                    modeMutation.mutate({
+                      id: integration.id,
+                      mode: integration.executionMode === "SANDBOX" ? "LIVE" : "SANDBOX",
+                    })
+                  }
+                  title={
+                    integration.executionMode === "SANDBOX" &&
+                    integration.connectionStatus !== "CONNECTED"
+                      ? "Test & connect provider before switching to LIVE"
+                      : undefined
+                  }
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer disabled:opacity-40 ${
+                    integration.executionMode === "SANDBOX"
+                      ? "bg-indigo-600 text-white hover:bg-indigo-700"
+                      : "border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                  }`}
+                >
+                  {integration.executionMode === "SANDBOX" ? "Enable Live" : "Use Sandbox"}
+                </button>
+              )}
+            </div>
           </div>
         ))}
       </div>

@@ -296,8 +296,28 @@ export function OffboardingConsolePage() {
           </div>
         </div>
 
-        {/* Progress Bar + Approval Status */}
-        <div className="space-y-2">
+        {/* 4-Stage Workflow Stepper + Progress Bar */}
+        <div className="space-y-3">
+          <div className="grid grid-cols-4 gap-2 text-[11px]">
+            {[
+              { step: "1. Scan Footprint", done: Boolean((wf.metadata as any)?.lastScanAt) || actions.length > 0 },
+              { step: "2. AI Blast-Radius", done: actions.length > 0 },
+              { step: "3. Dual Approval", done: allApproved },
+              { step: "4. Execute & Verify", done: wf.status === "COMPLETED" },
+            ].map((s) => (
+              <div
+                key={s.step}
+                className={`rounded-lg border px-2.5 py-1.5 font-medium ${
+                  s.done
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                    : "border-slate-200 bg-slate-50 text-slate-500"
+                }`}
+              >
+                {s.step}
+              </div>
+            ))}
+          </div>
+
           <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
             <div
               className="h-full bg-indigo-600 transition-all duration-300"

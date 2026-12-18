@@ -19,7 +19,7 @@ const TONE_MAP = {
 
 export function MetricCard({ label, value, hint, icon: Icon, tone = "default" }: MetricCardProps) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
+    <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-slate-300/90 transition-colors">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-slate-500">{label}</span>
         {Icon && (
@@ -28,8 +28,10 @@ export function MetricCard({ label, value, hint, icon: Icon, tone = "default" }:
           </span>
         )}
       </div>
-      <div className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">{value}</div>
-      {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
+      <div className="mt-2.5 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+        {value}
+      </div>
+      {hint && <p className="mt-1 text-[11px] text-slate-500">{hint}</p>}
     </div>
   );
 }

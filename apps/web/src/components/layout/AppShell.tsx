@@ -188,6 +188,12 @@ export function AppShell() {
   });
 
   const unreadCount = (notificationsQuery.data ?? []).filter((n) => !n.isRead).length;
+  const initials = (user?.fullName ?? "GW")
+    .split(" ")
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
 
   const handleGlobalSearch = (e: FormEvent) => {
     e.preventDefault();
@@ -309,13 +315,23 @@ export function AppShell() {
           </form>
 
           <div className="flex items-center gap-3">
-            <span className="hidden sm:inline text-xs text-slate-500">
+            <span className="hidden md:inline text-xs text-slate-500">
               {new Date().toLocaleDateString(undefined, {
                 month: "short",
                 day: "numeric",
                 year: "numeric",
               })}
             </span>
+
+            {user && (
+              <div className="hidden sm:flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-indigo-600 text-[10px] font-semibold text-white">
+                  {initials}
+                </span>
+                <span className="text-xs font-medium text-slate-700">{user.fullName}</span>
+                <span className="text-[10px] text-slate-400">({user.role})</span>
+              </div>
+            )}
 
             <div className="relative">
               <button

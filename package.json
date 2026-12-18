@@ -1,0 +1,25 @@
+{
+  "name": "gateweave-ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "GateWeave AI — Enterprise employee lifecycle, access governance, and HR-to-IT orchestration platform",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev --workspace=@gateweave/api\" \"npm run dev --workspace=@gateweave/web\"",
+    "build": "npm run build --workspace=@gateweave/shared && npm run build --workspace=@gateweave/mcp-lifecycle-server && npm run build --workspace=@gateweave/api && npm run build --workspace=@gateweave/web",
+    "db:generate": "npm run db:generate --workspace=@gateweave/api",
+    "db:migrate": "npm run db:migrate --workspace=@gateweave/api",
+    "db:seed": "npm run db:seed --workspace=@gateweave/api",
+    "typecheck": "npm run typecheck --workspace=@gateweave/shared && npm run typecheck --workspace=@gateweave/mcp-lifecycle-server && npm run typecheck --workspace=@gateweave/api && npm run typecheck --workspace=@gateweave/web"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

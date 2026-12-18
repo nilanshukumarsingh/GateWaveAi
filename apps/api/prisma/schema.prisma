@@ -1,0 +1,465 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// -----------------------------------------------------------------------------
+// Enums
+// -----------------------------------------------------------------------------
+
+enum UserRole {
+  ORG_ADMIN
+  HR_ADMIN
+  IT_ADMIN
+  MANAGER
+  EMPLOYEE
+}
+
+enum LifecycleStatus {
+  PRE_BOARDING
+  ONBOARDING
+  ACTIVE
+  OFFBOARDING
+  OFFBOARDED
+}
+
+enum ExecutionMode {
+  LIVE
+  SANDBOX
+}
+
+enum IntegrationProvider {
+  GITHUB
+  GOOGLE_DRIVE
+  GOOGLE_DOCS
+  DISCORD
+  GOOGLE_WORKSPACE
+  SLACK
+  JIRA
+}
+
+enum ConnectionStatus {
+  CONNECTED
+  DISCONNECTED
+  ERROR
+  SANDBOX_ONLY
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum AccessStatus {
+  PENDING
+  ACTIVE
+  REVOKED
+  EXPIRED
+  FAILED
+}
+
+enum HardwareStatus {
+  AVAILABLE
+  ASSIGNED
+  RETURN_PENDING
+  RETURNED
+  MAINTENANCE
+  LOST
+}
+
+enum LicenseStatus {
+  ACTIVE
+  RECLAIM_PENDING
+  RECLAIMED
+}
+
+enum WorkflowType {
+  ONBOARDING
+  OFFBOARDING
+  ROLE_CHANGE
+}
+
+enum WorkflowStatus {
+  DRAFT
+  SCANNING
+  AWAITING_APPROVAL
+  APPROVED
+  EXECUTING
+  BLOCKED
+  COMPLETED
+  CANCELLED
+}
+
+enum ActionStatus {
+  PENDING
+  AWAITING_APPROVAL
+  APPROVED
+  EXECUTING
+  SUCCESSFUL
+  VERIFIED
+  FAILED
+  MANUAL_REVIEW
+  SKIPPED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum AccessRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PROVISIONED
+  EXPIRED
+  CANCELLED
+}
+
+// -----------------------------------------------------------------------------
+// Core Organization & Identity
+// -----------------------------------------------------------------------------
+
+model Organization {
+  id        String   @id @default(uuid())
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users              User[]
+  departments        Department[]
+  employees          Employee[]
+  integrations       Integration[]
+  applications       Application[]
+  hardwareAssets     HardwareAsset[]
+  subscriptions      Subscription[]
+  lifecycleWorkflows LifecycleWorkflow[]
+  knowledgeDocuments KnowledgeDocument[]
+  auditLogs          AuditLog[]
+}
+
+model User {
+  id             String   @id @default(uuid())
+  organizationId String
+  fullName       String
+  email          String   @unique
+  passwordHash   String
+  role           UserRole
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  employeeProfile    Employee?
+  initiatedWorkflows LifecycleWorkflow[] @relation("WorkflowInitiator")
+  requestedApprovals Approval[]          @relation("ApprovalRequester")
+  assignedApprovals  Approval[]          @relation("ApprovalApprover")
+
+  @@index([organizationId, role])
+}
+
+model Department {
+  id             String  @id @default(uuid())
+  organizationId String
+  name           String
+  description    String?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  employees    Employee[]
+
+  @@unique([organizationId, name])
+}
+
+model Employee {
+  id              String          @id @default(uuid())
+  organizationId  String
+  userId          String?         @unique
+  employeeCode    String
+  fullName        String
+  email           String
+  designation     String
+  departmentId    String
+  managerId       String?
+  buddyId         String?
+  joiningDate     DateTime
+  exitDate        DateTime?
+  lifecycleStatus LifecycleStatus @default(PRE_BOARDING)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  department         Department          @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  manager            Employee?           @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
+  directReports      Employee[]          @relation("EmployeeManager")
+  buddy              Employee?           @relation("EmployeeBuddy", fields: [buddyId], references: [id], onDelete: SetNull)
+  buddiesFor         Employee[]          @relation("EmployeeBuddy")
+  accessGrants       EmployeeAccess[]
+  hardwareAssets     HardwareAsset[]
+  licenseAssignments LicenseAssignment[]
+  lifecycleWorkflows LifecycleWorkflow[]
+  accessRequests     AccessRequest[]
+
+  @@unique([organizationId, employeeCode])
+  @@unique([organizationId, email])
+  @@index([organizationId, lifecycleStatus])
+  @@index([departmentId])
+}
+
+// -----------------------------------------------------------------------------
+// Integrations, Applications & Access
+// -----------------------------------------------------------------------------
+
+model Integration {
+  id                    String              @id @default(uuid())
+  organizationId        String
+  provider              IntegrationProvider
+  displayName           String
+  connectionStatus      ConnectionStatus    @default(SANDBOX_ONLY)
+  executionMode         ExecutionMode       @default(SANDBOX)
+  lastSyncedAt          DateTime?
+  configurationMetadata Json?
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  applications Application[]
+
+  @@unique([organizationId, provider])
+}
+
+model Application {
+  id              String    @id @default(uuid())
+  organizationId  String
+  integrationId   String?
+  name            String
+  description     String?
+  riskLevel       RiskLevel @default(MEDIUM)
+  ownerDepartment String?
+
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  integration    Integration?     @relation(fields: [integrationId], references: [id], onDelete: SetNull)
+  employeeAccess EmployeeAccess[]
+  subscriptions  Subscription[]
+  accessRequests AccessRequest[]
+
+  @@unique([organizationId, name])
+}
+
+model EmployeeAccess {
+  id                 String       @id @default(uuid())
+  employeeId         String
+  applicationId      String
+  externalAccountId  String?
+  externalResourceId String?
+  resourceName       String
+  permissionLevel    String
+  status             AccessStatus @default(ACTIVE)
+  grantedAt          DateTime     @default(now())
+  expiresAt          DateTime?
+  revokedAt          DateTime?
+  verifiedAt         DateTime?
+
+  employee    Employee    @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+
+  @@index([employeeId, status])
+  @@index([employeeId, applicationId, resourceName, status])
+}
+
+// -----------------------------------------------------------------------------
+// Hardware Assets & SaaS Subscriptions
+// -----------------------------------------------------------------------------
+
+model HardwareAsset {
+  id                 String         @id @default(uuid())
+  organizationId     String
+  assetTag           String
+  name               String
+  assetType          String
+  serialNumber       String?
+  assignedEmployeeId String?
+  status             HardwareStatus @default(AVAILABLE)
+  assignedAt         DateTime?
+  returnedAt         DateTime?
+
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  assignedEmployee Employee?    @relation(fields: [assignedEmployeeId], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, assetTag])
+  @@index([organizationId, status])
+  @@index([assignedEmployeeId])
+}
+
+model Subscription {
+  id             String   @id @default(uuid())
+  organizationId String
+  applicationId  String
+  planName       String
+  totalSeats     Int
+  costPerSeat    Decimal  @db.Decimal(10, 2)
+  currency       String   @default("USD")
+  billingCycle   String   @default("MONTHLY")
+  renewalDate    DateTime
+
+  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  application        Application         @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  licenseAssignments LicenseAssignment[]
+
+  @@index([organizationId, applicationId])
+}
+
+model LicenseAssignment {
+  id             String        @id @default(uuid())
+  subscriptionId String
+  employeeId     String
+  status         LicenseStatus @default(ACTIVE)
+  assignedAt     DateTime      @default(now())
+  reclaimedAt    DateTime?
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  employee     Employee     @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@index([subscriptionId, employeeId, status])
+  @@index([employeeId, status])
+}
+
+// -----------------------------------------------------------------------------
+// Lifecycle Workflows, Actions & Approvals
+// -----------------------------------------------------------------------------
+
+model LifecycleWorkflow {
+  id             String         @id @default(uuid())
+  organizationId String
+  employeeId     String
+  workflowType   WorkflowType
+  status         WorkflowStatus @default(DRAFT)
+  initiatedById  String
+  riskLevel      RiskLevel?
+  aiSummary      String?
+  startedAt      DateTime       @default(now())
+  completedAt    DateTime?
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  employee     Employee         @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  initiatedBy  User             @relation("WorkflowInitiator", fields: [initiatedById], references: [id], onDelete: Restrict)
+  actions      WorkflowAction[]
+  approvals    Approval[]
+
+  @@index([organizationId, status])
+  @@index([employeeId, workflowType])
+}
+
+model WorkflowAction {
+  id                   String               @id @default(uuid())
+  workflowId           String
+  title                String
+  description          String
+  actionType           String
+  provider             IntegrationProvider?
+  toolName             String?
+  executionMode        ExecutionMode        @default(SANDBOX)
+  inputPayload         Json?
+  sequenceOrder        Int
+  riskLevel            RiskLevel            @default(MEDIUM)
+  status               ActionStatus         @default(PENDING)
+  idempotencyKey       String               @unique
+  executionResult      Json?
+  verificationEvidence Json?
+  errorMessage         String?
+  executedAt           DateTime?
+  verifiedAt           DateTime?
+
+  workflow  LifecycleWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  approvals Approval[]
+
+  @@index([workflowId, sequenceOrder])
+  @@index([workflowId, status])
+}
+
+model Approval {
+  id               String         @id @default(uuid())
+  workflowId       String?
+  workflowActionId String?
+  accessRequestId  String?
+  requestedById    String
+  approverId       String?
+  requiredRole     UserRole
+  status           ApprovalStatus @default(PENDING)
+  comments         String?
+  approvedPlanHash String?
+  createdAt        DateTime       @default(now())
+  decidedAt        DateTime?
+
+  workflow       LifecycleWorkflow? @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  workflowAction WorkflowAction?    @relation(fields: [workflowActionId], references: [id], onDelete: Cascade)
+  accessRequest  AccessRequest?     @relation(fields: [accessRequestId], references: [id], onDelete: Cascade)
+  requestedBy    User               @relation("ApprovalRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+  approver       User?              @relation("ApprovalApprover", fields: [approverId], references: [id], onDelete: SetNull)
+
+  @@index([workflowId, status])
+  @@index([requiredRole, status])
+}
+
+model AccessRequest {
+  id                  String              @id @default(uuid())
+  employeeId          String
+  applicationId       String
+  resourceName        String
+  requestedPermission String
+  justification       String
+  duration            String
+  expiresAt           DateTime?
+  status              AccessRequestStatus @default(PENDING)
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  employee    Employee    @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  approvals   Approval[]
+
+  @@index([employeeId, status])
+}
+
+// -----------------------------------------------------------------------------
+// Knowledge Base & Append-Only Audit Logs
+// -----------------------------------------------------------------------------
+
+model KnowledgeDocument {
+  id             String    @id @default(uuid())
+  organizationId String
+  title          String
+  category       String
+  content        String
+  source         String
+  audienceRole   UserRole?
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, category])
+}
+
+model AuditLog {
+  id            String         @id @default(uuid())
+  organizationId String
+  actorId       String?
+  actorType     String
+  action        String
+  entityType    String
+  entityId      String
+  executionMode ExecutionMode?
+  metadata      Json?
+  createdAt     DateTime       @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, createdAt])
+  @@index([entityType, entityId])
+}

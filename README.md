@@ -1,0 +1,57 @@
+# GateWeave AI
+
+Enterprise employee lifecycle, access governance, and HR-to-IT orchestration platform.
+
+## Tech Stack
+- **Frontend:** React 19, Vite, TypeScript, Tailwind CSS, TanStack Query, Axios, React Router, Lucide React, Sonner
+- **Backend:** Node.js, Express, TypeScript, Prisma ORM, PostgreSQL, Zod, JWT, bcrypt
+- **Monorepo:** npm workspaces (`apps/web`, `apps/api`, `packages/shared`, `packages/mcp-lifecycle-server`)
+
+## Prerequisites
+- Node.js `>= 20`
+- npm `>= 10`
+- PostgreSQL database (local PostgreSQL or a free [Neon](https://neon.tech) PostgreSQL database)
+
+## Setup & Development Commands
+
+1. **Install dependencies:**
+   ```bash
+   npm install
+   ```
+
+2. **Configure environment variables:**
+   ```bash
+   cp apps/api/.env.example apps/api/.env
+   cp apps/web/.env.example apps/web/.env
+   ```
+   Edit `apps/api/.env` and set `DATABASE_URL` and `JWT_SECRET`.
+
+   **Option A — Local PostgreSQL:**
+   ```env
+   DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/gateweave_ai?schema=public"
+   ```
+
+   **Option B — Free Neon PostgreSQL:**
+   1. Create a free project at https://neon.tech.
+   2. Copy the pooled or direct PostgreSQL connection string from the Neon dashboard.
+   3. Paste it into `apps/api/.env` as `DATABASE_URL="postgresql://..."`.
+
+3. **Generate Prisma client, run migrations, and seed demo data:**
+   ```bash
+   npm run db:generate
+   npm run db:migrate
+   npm run db:seed
+   ```
+
+4. **Start backend and frontend in development mode:**
+   ```bash
+   npm run dev
+   ```
+   - Backend API: `http://localhost:5000` (`GET /api/v1/health`)
+   - Frontend Web: `http://localhost:5173`
+
+5. **Typecheck and build all workspaces:**
+   ```bash
+   npm run typecheck
+   npm run build
+   ```

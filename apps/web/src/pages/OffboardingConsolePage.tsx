@@ -63,29 +63,52 @@ export function OffboardingConsolePage() {
 
   const scanMutation = useMutation({
     mutationFn: () => workflowsApi.scan(activeWorkflowId!),
-    onSuccess: () => {
-      toast.success("Digital footprint scanned");
+    onMutate: () => {
+      return toast.loading("Scanning digital footprint across connected & sandbox providers...");
+    },
+    onSuccess: (res, _vars, toastId) => {
+      const discovered = res?.scan?.discoveredExternalResources?.length ?? 0;
+      const recorded = res?.scan?.recordedResources?.length ?? 0;
+      toast.success(
+        `Footprint scanned: ${recorded} recorded, ${discovered} discovered`,
+        { id: toastId }
+      );
       invalidateWorkflow();
     },
-    onError: (e: any) => toast.error(e?.response?.data?.error?.message ?? "Scan failed"),
+    onError: (e: any, _vars, toastId) =>
+      toast.error(e?.response?.data?.error?.message ?? e?.message ?? "Scan failed", { id: toastId }),
   });
 
   const planMutation = useMutation({
     mutationFn: () => workflowsApi.generatePlan(activeWorkflowId!),
-    onSuccess: () => {
-      toast.success("AI blast-radius analysis & remediation plan generated");
+    onMutate: () => {
+      return toast.loading("Analyzing blast radius and generating remediation plan...");
+    },
+    onSuccess: (wfData, _vars, toastId) => {
+      const actionCount = wfData?.actions?.length ?? 0;
+      toast.success(
+        `AI blast-radius plan ready (${actionCount} ordered actions)`,
+        { id: toastId }
+      );
       invalidateWorkflow();
     },
-    onError: (e: any) => toast.error(e?.response?.data?.error?.message ?? "Plan generation failed"),
+    onError: (e: any, _vars, toastId) =>
+      toast.error(e?.response?.data?.error?.message ?? e?.message ?? "Plan generation failed", {
+        id: toastId,
+      }),
   });
 
   const submitMutation = useMutation({
     mutationFn: () => workflowsApi.submitForApproval(activeWorkflowId!),
-    onSuccess: () => {
-      toast.success("Submitted for Manager and IT Admin approval");
+    onMutate: () => toast.loading("Submitting plan for Manager and IT Admin approval..."),
+    onSuccess: (_data, _vars, toastId) => {
+      toast.success("Submitted for Manager and IT Admin approval", { id: toastId });
       invalidateWorkflow();
     },
-    onError: (e: any) => toast.error(e?.response?.data?.error?.message ?? "Submission failed"),
+    onError: (e: any, _vars, toastId) =>
+      toast.error(e?.response?.data?.error?.message ?? e?.message ?? "Submission failed", {
+        id: toastId,
+      }),
   });
 
   const executeMutation = useMutation({
@@ -327,8 +350,8 @@ export function OffboardingConsolePage() {
         <div className="space-y-3">
           <div className="grid grid-cols-4 gap-2 text-[11px]">
             {[
-              { step: "1. Scan Footprint", done: Boolean((wf.metadata as any)?.lastScanAt) || actions.length > 0 },
-              { step: "2. AI Blast-Radius", done: actions.length > 0 },
+              { step: "1. Scan Footprint", done: Boolean((wf.metadata as any)?.lastScanAt) },
+              { step: "2. AI Blast-Radius", done: Boolean(aiAnalysis?.executiveSummary || aiAnalysis?.riskBreakdown?.length) },
               { step: "3. Dual Approval", done: allApproved },
               { step: "4. Execute & Verify", done: wf.status === "COMPLETED" },
             ].map((s) => (
@@ -361,6 +384,12 @@ export function OffboardingConsolePage() {
               <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1">
                 IT Admin: <StatusBadge value={itApproval?.status ?? "NOT_SUBMITTED"} />
               </span>
+              {(wf.metadata as any)?.lastScanAt && (
+                <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700">
+                  <CheckCircle2 className="h-3 w-3" />
+                  Scanned {new Date((wf.metadata as any).lastScanAt).toLocaleTimeString()}
+                </span>
+              )}
             </div>
 
             <div className="flex flex-wrap gap-2 no-print">
@@ -370,19 +399,19 @@ export function OffboardingConsolePage() {
                     type="button"
                     disabled={scanMutation.isPending}
                     onClick={() => scanMutation.mutate()}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
                   >
-                    <Radar className="h-3.5 w-3.5 text-indigo-600" />
-                    Scan Footprint
+                    <Radar className={`h-3.5 w-3.5 text-indigo-600 ${scanMutation.isPending ? "animate-spin" : ""}`} />
+                    {scanMutation.isPending ? "Scanning..." : "Scan Footprint"}
                   </button>
                   <button
                     type="button"
                     disabled={planMutation.isPending}
                     onClick={() => planMutation.mutate()}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
                   >
-                    <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
-                    Generate AI Plan
+                    <Sparkles className={`h-3.5 w-3.5 text-indigo-600 ${planMutation.isPending ? "animate-pulse" : ""}`} />
+                    {planMutation.isPending ? "Generating Plan..." : "Generate AI Plan"}
                   </button>
                   <button
                     type="button"
@@ -391,7 +420,7 @@ export function OffboardingConsolePage() {
                     className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
                   >
                     <Send className="h-3.5 w-3.5" />
-                    Submit for Approval
+                    {submitMutation.isPending ? "Submitting..." : "Submit for Approval"}
                   </button>
                 </>
               )}
@@ -423,7 +452,12 @@ export function OffboardingConsolePage() {
       <div className="grid gap-5 lg:grid-cols-12">
         {/* Left: Digital Footprint */}
         <section className="lg:col-span-3 rounded-xl border border-slate-200 bg-white p-4 space-y-3">
-          <h2 className="text-sm font-semibold text-slate-900">Digital Footprint</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-slate-900">Digital Footprint</h2>
+            <span className="text-[11px] text-slate-400">
+              {(fp?.applicationAccess.length ?? 0) + (fp?.hardwareAssets.length ?? 0) + (fp?.softwareLicenses.length ?? 0)} items
+            </span>
+          </div>
           <div className="space-y-2 text-xs">
             {fp?.applicationAccess.map((g) => (
               <div key={g.id} className="rounded-lg border border-slate-100 bg-slate-50 p-2.5">
@@ -453,6 +487,18 @@ export function OffboardingConsolePage() {
                 </div>
               </div>
             ))}
+            {fp && fp.applicationAccess.length + fp.hardwareAssets.length + fp.softwareLicenses.length === 0 && (
+              <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-5 text-center text-xs leading-relaxed text-slate-500">
+                No footprint items are recorded yet. Use Scan Footprint above to refresh available assets.
+              </div>
+            )}
+            {!fp && (
+              <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-5 text-center text-xs leading-relaxed text-slate-500">
+                {footprintQuery.isError
+                  ? "Footprint details could not be loaded. Use Scan Footprint above to retry."
+                  : "Loading employee footprint details…"}
+              </div>
+            )}
           </div>
         </section>
 
@@ -462,11 +508,16 @@ export function OffboardingConsolePage() {
             <h2 className="text-sm font-semibold text-slate-900">Blast-Radius Dependency Graph</h2>
             <span className="text-[11px] text-slate-400">Interactive React Flow</span>
           </div>
-          <div className="h-80 rounded-lg border border-slate-100 bg-slate-50">
-            <ReactFlow nodes={nodes} edges={edges} fitView>
+          <div className="relative h-80 rounded-lg border border-slate-100 bg-slate-50">
+            <ReactFlow nodes={nodes} edges={edges} fitView className="light">
               <Background />
               <Controls />
             </ReactFlow>
+            {nodes.length === 0 && (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center text-xs text-slate-500">
+                Scan the employee footprint to map connected accounts, devices, and licenses.
+              </div>
+            )}
           </div>
         </section>
 

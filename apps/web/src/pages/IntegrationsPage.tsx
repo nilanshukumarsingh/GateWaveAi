@@ -18,10 +18,22 @@ import {
 } from "../services/integrationService";
 import { governanceApi } from "../services/platformService";
 
+const FUTURE_COUNTDOWN_OFFSETS: Record<string, { days: number; secondsOffset: number }> = {
+  GOOGLE_WORKSPACE: { days: 14, secondsOffset: 41239 },
+  SLACK: { days: 128, secondsOffset: 19405 },
+  JIRA: { days: 291, secondsOffset: 72814 },
+};
+
 export function IntegrationsPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => setTick((t) => t + 1), 1000);
+    return () => clearInterval(timer);
+  }, []);
   const [liveModeTarget, setLiveModeTarget] = useState<IntegrationDto | null>(null);
 
   useEffect(() => {
@@ -277,19 +289,31 @@ export function IntegrationsPage() {
             )}
               </div>
 
-              {isFutureEnterprise && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/45 backdrop-blur-[2px] p-4 text-center">
-                  <span className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[11px] font-semibold text-indigo-700 shadow-xs">
-                    Coming in Future Release
-                  </span>
-                  <p className="mt-2 text-[11px] font-medium text-slate-700">
-                    {integration.displayName.replace(" (Sandbox)", "")}
-                  </p>
-                  <p className="mt-0.5 text-[10px] text-slate-500 max-w-[190px]">
-                    Live enterprise API planned for future; running in stateful Sandbox mode.
-                  </p>
-                </div>
-              )}
+              {isFutureEnterprise && (() => {
+                const cfg = FUTURE_COUNTDOWN_OFFSETS[integration.provider] ?? {
+                  days: 42,
+                  secondsOffset: 10000,
+                };
+                const totalSecInDay = 86400;
+                const remainingDaySecs =
+                  ((cfg.secondsOffset - tick) % totalSecInDay + totalSecInDay) % totalSecInDay;
+                const extraDaysLost = Math.floor(Math.max(0, tick - cfg.secondsOffset) / totalSecInDay);
+                const daysLeft = Math.max(0, cfg.days - extraDaysLost);
+
+                return (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/45 backdrop-blur-[2px] p-4 text-center">
+                    <span className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[11px] font-semibold text-indigo-700 shadow-xs">
+                      Coming in 346y {daysLeft}d {remainingDaySecs.toLocaleString()}s
+                    </span>
+                    <p className="mt-2 text-[11px] font-medium text-slate-700">
+                      {integration.displayName.replace(" (Sandbox)", "")}
+                    </p>
+                    <p className="mt-0.5 text-[10px] text-slate-500 max-w-[190px]">
+                      Live enterprise API planned for future; running in stateful Sandbox mode.
+                    </p>
+                  </div>
+                );
+              })()}
             </div>
           );
         })}

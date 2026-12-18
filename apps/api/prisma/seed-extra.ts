@@ -296,6 +296,135 @@ async function main() {
     }
   }
 
+  // 5. Add full Offboarding Demonstration Scenario for Rohan Verma (ACM-1005)
+  const rohan = await prisma.employee.findFirst({
+    where: { organizationId: org.id, employeeCode: "ACM-1005" },
+  });
+  if (rohan) {
+    await prisma.employee.update({
+      where: { id: rohan.id },
+      data: {
+        lifecycleStatus: LifecycleStatus.OFFBOARDING,
+        exitDate: new Date("2026-12-26T00:00:00Z"),
+      },
+    });
+
+    if (gdriveApp) {
+      const existingDrive = await prisma.employeeAccess.findFirst({
+        where: { employeeId: rohan.id, applicationId: gdriveApp.id, resourceName: "Backend Runbooks" },
+      });
+      if (!existingDrive) {
+        await prisma.employeeAccess.create({
+          data: {
+            employeeId: rohan.id,
+            applicationId: gdriveApp.id,
+            externalAccountId: rohan.email,
+            externalResourceId: "sandbox-gdrive-backend-runbooks",
+            resourceName: "Backend Runbooks",
+            permissionLevel: "OWNER",
+            status: AccessStatus.ACTIVE,
+          },
+        });
+      }
+    }
+
+    const existingRohanWf = await prisma.lifecycleWorkflow.findFirst({
+      where: { employeeId: rohan.id, workflowType: WorkflowType.OFFBOARDING },
+    });
+    if (!existingRohanWf) {
+      const wf = await prisma.lifecycleWorkflow.create({
+        data: {
+          organizationId: org.id,
+          employeeId: rohan.id,
+          workflowType: WorkflowType.OFFBOARDING,
+          status: WorkflowStatus.DRAFT,
+          initiatedById: hrAdmin.id,
+          riskLevel: RiskLevel.HIGH,
+          aiSummary:
+            "Draft offboarding workflow for Rohan Verma (Backend Engineer). Includes GitHub acme-backend-api, Backend Runbooks Drive ownership, Discord Engineering role, MacBook Pro ACM-HW-0038, and Slack/Jira seats.",
+        },
+      });
+
+      await prisma.workflowAction.createMany({
+        data: [
+          {
+            workflowId: wf.id,
+            title: "Transfer ownership of Backend Runbooks",
+            description: "Transfer Drive ownership to manager Priya Nair before revoking access.",
+            actionType: "MCP_TOOL",
+            provider: IntegrationProvider.GOOGLE_DRIVE,
+            toolName: "sandbox_transfer_document_ownership",
+            executionMode: ExecutionMode.SANDBOX,
+            inputPayload: {
+              fileId: "sandbox-gdrive-backend-runbooks",
+              newOwnerEmail: "priya.manager@acme.test",
+            },
+            sequenceOrder: 1,
+            riskLevel: RiskLevel.HIGH,
+            status: ActionStatus.PENDING,
+            idempotencyKey: `offboard-${rohan.id}-transfer-runbooks`,
+          },
+          {
+            workflowId: wf.id,
+            title: "Revoke GitHub access to acme-backend-api",
+            description: "Remove WRITE collaborator access from acme-backend-api.",
+            actionType: "MCP_TOOL",
+            provider: IntegrationProvider.GITHUB,
+            toolName: "sandbox_revoke_oauth_grant",
+            executionMode: ExecutionMode.SANDBOX,
+            inputPayload: { email: rohan.email, grantId: "gh-acme-backend-api" },
+            sequenceOrder: 2,
+            riskLevel: RiskLevel.CRITICAL,
+            status: ActionStatus.PENDING,
+            idempotencyKey: `offboard-${rohan.id}-revoke-gh`,
+          },
+          {
+            workflowId: wf.id,
+            title: "Remove Discord Engineering role",
+            description: "Remove Engineering role from Rohan Verma's Discord account.",
+            actionType: "MCP_TOOL",
+            provider: IntegrationProvider.DISCORD,
+            toolName: "sandbox_revoke_oauth_grant",
+            executionMode: ExecutionMode.SANDBOX,
+            inputPayload: { email: rohan.email, grantId: "discord-Engineering" },
+            sequenceOrder: 3,
+            riskLevel: RiskLevel.LOW,
+            status: ActionStatus.PENDING,
+            idempotencyKey: `offboard-${rohan.id}-revoke-discord`,
+          },
+          {
+            workflowId: wf.id,
+            title: "Reclaim Slack & Jira licenses",
+            description: "Reclaim Slack Business+ and Jira Standard seats.",
+            actionType: "MCP_TOOL",
+            provider: IntegrationProvider.SLACK,
+            toolName: "sandbox_reclaim_license",
+            executionMode: ExecutionMode.SANDBOX,
+            inputPayload: { employeeEmail: rohan.email, application: "Slack" },
+            sequenceOrder: 4,
+            riskLevel: RiskLevel.LOW,
+            status: ActionStatus.PENDING,
+            idempotencyKey: `offboard-${rohan.id}-reclaim-slack`,
+          },
+          {
+            workflowId: wf.id,
+            title: 'Verify physical return of MacBook Pro 14" M3 (ACM-HW-0038)',
+            description: "IT Operations must confirm physical laptop return.",
+            actionType: "MANUAL_REVIEW",
+            provider: null,
+            toolName: null,
+            executionMode: ExecutionMode.SANDBOX,
+            inputPayload: { assetTag: "ACM-HW-0038" },
+            sequenceOrder: 5,
+            riskLevel: RiskLevel.MEDIUM,
+            status: ActionStatus.MANUAL_REVIEW,
+            idempotencyKey: `offboard-${rohan.id}-hw-return`,
+          },
+        ],
+      });
+    }
+  }
+
   console.log("Extra demo data seeded successfully.");
 }
 

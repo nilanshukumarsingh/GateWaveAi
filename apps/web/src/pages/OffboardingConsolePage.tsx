@@ -165,7 +165,15 @@ export function OffboardingConsolePage() {
         id: "mgr",
         position: { x: 220, y: 20 },
         data: { label: `Manager: ${wf.employee.manager.fullName}` },
-        style: { background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: 8, fontSize: 11 },
+        style: {
+          background: "#f8fafc",
+          color: "#0f172a",
+          border: "1px solid #cbd5e1",
+          borderRadius: 8,
+          fontSize: 11,
+          fontWeight: 500,
+          padding: 8,
+        },
       });
       e.push({ id: "e-mgr", source: "emp", target: "mgr", label: "Knowledge Transfer" });
     }
@@ -178,9 +186,12 @@ export function OffboardingConsolePage() {
         data: { label: `${g.applicationName}: ${g.resourceName} [${g.dataSource === "LIVE_INTEGRATION_EVIDENCE" ? "LIVE" : "SANDBOX"}]` },
         style: {
           background: g.riskLevel === "CRITICAL" ? "#fff1f2" : "#ffffff",
+          color: g.riskLevel === "CRITICAL" ? "#881337" : "#0f172a",
           border: g.riskLevel === "CRITICAL" ? "1px solid #fda4af" : "1px solid #cbd5e1",
           borderRadius: 8,
           fontSize: 11,
+          fontWeight: 500,
+          padding: 8,
           width: 210,
         },
       });
@@ -193,7 +204,15 @@ export function OffboardingConsolePage() {
         id: nodeId,
         position: { x: 430, y: 60 + idx * 70 },
         data: { label: `${hw.assetName} (${hw.assetTag})` },
-        style: { background: "#fffbeb", border: "1px solid #fcd34d", borderRadius: 8, fontSize: 11 },
+        style: {
+          background: "#fffbeb",
+          color: "#78350f",
+          border: "1px solid #fcd34d",
+          borderRadius: 8,
+          fontSize: 11,
+          fontWeight: 500,
+          padding: 8,
+        },
       });
       e.push({ id: `e-${nodeId}`, source: "emp", target: nodeId });
     });
@@ -204,7 +223,15 @@ export function OffboardingConsolePage() {
         id: nodeId,
         position: { x: 430, y: 180 + idx * 65 },
         data: { label: `License: ${lic.applicationName} ($${lic.costPerSeat}/${lic.billingCycle})` },
-        style: { background: "#ecfdf5", border: "1px solid #6ee7b7", borderRadius: 8, fontSize: 11 },
+        style: {
+          background: "#ecfdf5",
+          color: "#064e3b",
+          border: "1px solid #6ee7b7",
+          borderRadius: 8,
+          fontSize: 11,
+          fontWeight: 500,
+          padding: 8,
+        },
       });
       e.push({ id: `e-${nodeId}`, source: "emp", target: nodeId });
     });

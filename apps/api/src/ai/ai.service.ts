@@ -507,23 +507,30 @@ export async function answerCopilotQuery(params: {
 
   const fallback: CopilotResponse = {
     source: "DETERMINISTIC_DEMO",
-    model: "AI_NOT_CONFIGURED (Deterministic Policy & Context Assistant)",
+    model: isGeminiConfigured()
+      ? "Deterministic Policy & Context Fallback"
+      : "AI_NOT_CONFIGURED (Deterministic Policy & Context Assistant)",
     answer,
     policyReferences: policies.slice(0, 3).map((p) => ({
       title: p.title,
       source: p.source,
       excerpt: p.excerpt,
     })),
-    limitations:
-      "AI_NOT_CONFIGURED: Running deterministic policy retrieval and database context summary. Configure GEMINI_API_KEY for full Gemini reasoning.",
+    limitations: isGeminiConfigured()
+      ? "Deterministic policy fallback used because the Gemini response could not be validated."
+      : "AI_NOT_CONFIGURED: Running deterministic policy retrieval and database context summary. Configure GEMINI_API_KEY for full Gemini reasoning.",
     proposedAction,
   };
 
   if (!isGeminiConfigured()) return fallback;
 
   const geminiResult = await generateStructuredWithGemini({
-    systemInstruction:
-      "You are GateWeave AI Copilot. Answer using ONLY the provided authorized database context and retrieved company policies. Never fabricate policies or claim permissions were modified. Return JSON only.",
+    systemInstruction: `You are GateWeave AI Copilot. Answer using ONLY the provided authorized database context and retrieved company policies. Never fabricate policies or claim permissions were modified.
+Return a single JSON object with EXACTLY these keys:
+- "answer": string (clear, helpful response)
+- "policyReferences": array of { "title": string, "source": string, "excerpt": string }
+- "limitations": string or null
+- "proposedAction": { "title": string, "targetResource": string, "reason": string, "riskLevel": "LOW"|"MEDIUM"|"HIGH"|"CRITICAL", "requiredApproval": string, "actionType": "NAVIGATE_OFFBOARDING"|"CREATE_ACCESS_REQUEST" } or null`,
     userPrompt: JSON.stringify({
       userRole: params.role,
       query: params.query,

@@ -120,14 +120,16 @@ export const copilotResponseSchema = z.object({
   source: z.enum(["GEMINI", "DETERMINISTIC_DEMO"]),
   model: z.string(),
   answer: z.string(),
-  policyReferences: z.array(
-    z.object({
-      title: z.string(),
-      source: z.string(),
-      excerpt: z.string(),
-    })
-  ),
-  limitations: z.string().nullable(),
+  policyReferences: z
+    .array(
+      z.object({
+        title: z.string(),
+        source: z.string(),
+        excerpt: z.string(),
+      })
+    )
+    .default([]),
+  limitations: z.string().nullable().default(null),
   proposedAction: z
     .object({
       title: z.string(),
@@ -137,7 +139,8 @@ export const copilotResponseSchema = z.object({
       requiredApproval: z.string(),
       actionType: z.string(),
     })
-    .nullable(),
+    .nullable()
+    .default(null),
 });
 
 export type OffboardingAnalysis = z.infer<typeof offboardingAnalysisSchema>;

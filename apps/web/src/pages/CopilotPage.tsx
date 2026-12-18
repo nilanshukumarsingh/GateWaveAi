@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Bot, Send } from "lucide-react";
+import { ArrowRight, Send } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -72,10 +72,14 @@ export function CopilotPage() {
         ))}
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4 min-h-[360px] max-h-[520px] overflow-y-auto">
+      <div className="h-[min(36vh,380px)] min-h-[180px] overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4">
         {messages.length === 0 ? (
-          <div className="py-12 text-center text-xs text-slate-400">
-            <Bot className="h-8 w-8 mx-auto text-slate-300 mb-2" />
+          <div className="flex h-full flex-col items-center justify-center px-2 text-center text-xs text-slate-500">
+            <img
+              src="/gateweave-icon.png"
+              alt="GateWeave AI Bot"
+              className="h-12 w-12 mx-auto rounded-xl border border-slate-200 object-cover mb-3"
+            />
             Ask a question about company policies, offboarding plans, hardware, or access requests.
           </div>
         ) : (
@@ -88,6 +92,16 @@ export function CopilotPage() {
                   : "mr-auto max-w-2xl border border-slate-200 bg-slate-50 text-slate-800 space-y-2.5"
               }`}
             >
+              {msg.role !== "user" && (
+                <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-700">
+                  <img
+                    src="/gateweave-icon.png"
+                    alt="GateWeave Bot"
+                    className="h-5 w-5 rounded-md border border-slate-200 object-cover"
+                  />
+                  GateWeave Copilot
+                </div>
+              )}
               <div className="leading-relaxed whitespace-pre-wrap">{msg.content}</div>
 
               {Array.isArray(msg.references) && msg.references.length > 0 && (

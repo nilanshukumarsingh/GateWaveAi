@@ -18,10 +18,10 @@ import {
   KeyRound,
   LayoutDashboard,
   LogOut,
+  Menu,
   Search,
   Settings,
   ShieldAlert,
-  ShieldCheck,
   Sparkles,
   UserCog,
   UserMinus,
@@ -160,6 +160,7 @@ export function AppShell() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState("");
   const [notifOpen, setNotifOpen] = useState(false);
 
@@ -209,17 +210,28 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen flex bg-slate-50 text-slate-900">
+      {mobileNavOpen && (
+        <button
+          type="button"
+          aria-label="Close navigation"
+          onClick={() => setMobileNavOpen(false)}
+          className="fixed inset-0 z-30 bg-slate-950/35 md:hidden"
+        />
+      )}
       <aside
         className={cn(
-          "sticky top-0 h-screen flex flex-col border-r border-slate-200 bg-white transition-all duration-200 shrink-0",
-          collapsed ? "w-16" : "w-60"
+          "fixed inset-y-0 left-0 z-40 flex h-screen w-60 flex-col border-r border-slate-200 bg-white transition-all duration-200 shrink-0 md:sticky md:top-0 md:translate-x-0",
+          mobileNavOpen ? "translate-x-0" : "-translate-x-full",
+          collapsed ? "md:w-16" : "md:w-60"
         )}
       >
         <div className="flex h-14 items-center justify-between border-b border-slate-200 px-3.5">
           <Link to="/" className="flex items-center gap-2.5 overflow-hidden">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white">
-              <ShieldCheck className="h-4 w-4" />
-            </div>
+            <img
+              src="/gateweave-icon.png"
+              alt="GateWeave AI"
+              className="h-8 w-8 shrink-0 rounded-lg border border-slate-200 object-cover"
+            />
             {!collapsed && (
               <div className="truncate">
                 <div className="text-sm font-semibold tracking-tight text-slate-900">
@@ -234,7 +246,7 @@ export function AppShell() {
           <button
             type="button"
             onClick={() => setCollapsed((v) => !v)}
-            className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
+            className="hidden rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer md:block"
             aria-label="Toggle sidebar"
           >
             {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
@@ -263,6 +275,7 @@ export function AppShell() {
                         key={item.to}
                         to={item.to}
                         end={item.to === "/"}
+                        onClick={() => setMobileNavOpen(false)}
                         className={({ isActive }) =>
                           cn(
                             "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors",
@@ -301,8 +314,16 @@ export function AppShell() {
         </div>
       </aside>
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-4 border-b border-slate-200 bg-white px-6">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 sm:gap-4 sm:px-6">
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(true)}
+            aria-label="Open navigation"
+            className="shrink-0 rounded-lg border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-50 md:hidden"
+          >
+            <Menu className="h-4 w-4" />
+          </button>
           <form onSubmit={handleGlobalSearch} className="relative w-full max-w-sm">
             <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-2.5" />
             <input
@@ -387,7 +408,7 @@ export function AppShell() {
           </div>
         </header>
 
-        <main className="flex-1 p-6 max-w-7xl w-full mx-auto">
+        <main className="mx-auto w-full max-w-7xl flex-1 p-3 sm:p-6">
           <Outlet />
         </main>
       </div>

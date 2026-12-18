@@ -51,7 +51,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: "Workspace",
     items: [
-      { label: "Overview", to: "/", icon: LayoutDashboard },
+      { label: "Overview", to: "/dashboard", icon: LayoutDashboard },
       { label: "Employees", to: "/employees", icon: Users },
       { label: "Departments", to: "/departments", icon: Building2 },
     ],
@@ -206,6 +206,7 @@ export function AppShell() {
   const handleLogout = async () => {
     await logout();
     toast.success("Signed out");
+    navigate("/login", { replace: true });
   };
 
   return (
@@ -226,7 +227,7 @@ export function AppShell() {
         )}
       >
         <div className="flex h-14 items-center justify-between border-b border-slate-200 px-3.5">
-          <Link to="/" className="flex items-center gap-2.5 overflow-hidden">
+          <Link to="/dashboard" className="flex items-center gap-2.5 overflow-hidden">
             <img
               src="/gateweave-icon.png"
               alt="GateWeave AI"

@@ -3,6 +3,8 @@ import { Bot, Cable, Plus, RefreshCw, Trash2, Wrench } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
+import type { IntegrationDto } from "@gateweave/shared";
+import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { useAuth } from "../context/AuthContext";
 import { fetchEmployees } from "../services/employeeService";
@@ -20,6 +22,7 @@ export function IntegrationsPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [liveModeTarget, setLiveModeTarget] = useState<IntegrationDto | null>(null);
 
   useEffect(() => {
     if (searchParams.get("google") === "connected") {
@@ -76,6 +79,7 @@ export function IntegrationsPage() {
       updateIntegrationMode(id, mode),
     onSuccess: (updated) => {
       toast.success(`${updated.provider} switched to ${updated.executionMode} mode`);
+      setLiveModeTarget(null);
       void queryClient.invalidateQueries({ queryKey: ["integrations"] });
     },
     onError: (err: Error) => toast.error(err.message),
@@ -129,6 +133,8 @@ export function IntegrationsPage() {
     saveMappingMutation.mutate();
   };
 
+  const canManageMode = user?.role === "ORG_ADMIN" || user?.role === "IT_ADMIN";
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -152,11 +158,18 @@ export function IntegrationsPage() {
 
       {/* Provider Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {integrationsQuery.data?.map((integration) => (
-          <div
-            key={integration.id}
-            className="rounded-xl border border-slate-200 bg-white p-4 space-y-3"
-          >
+        {integrationsQuery.data?.map((integration) => {
+          const isFutureEnterprise =
+            integration.provider === "GOOGLE_WORKSPACE" ||
+            integration.provider === "SLACK" ||
+            integration.provider === "JIRA";
+
+          return (
+            <div
+              key={integration.id}
+              className="relative overflow-hidden rounded-xl border border-slate-200 bg-white p-4 space-y-3"
+            >
+              <div className={isFutureEnterprise ? "blur-[1.5px] opacity-60 pointer-events-none select-none space-y-3" : "space-y-3"}>
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Cable className="h-4 w-4 text-indigo-600 shrink-0" />
@@ -223,23 +236,18 @@ export function IntegrationsPage() {
                 Test Connection
               </button>
 
-              {(integration.provider === "GITHUB" ||
+              {canManageMode && (integration.provider === "GITHUB" ||
                 integration.provider === "GOOGLE_DRIVE" ||
                 integration.provider === "GOOGLE_DOCS" ||
                 integration.provider === "DISCORD") && (
                 <button
                   type="button"
-                  disabled={
-                    modeMutation.isPending ||
+                  disabled={modeMutation.isPending ||
                     (integration.executionMode === "SANDBOX" &&
-                      integration.connectionStatus !== "CONNECTED")
-                  }
-                  onClick={() =>
-                    modeMutation.mutate({
-                      id: integration.id,
-                      mode: integration.executionMode === "SANDBOX" ? "LIVE" : "SANDBOX",
-                    })
-                  }
+                      integration.connectionStatus !== "CONNECTED")}
+                  onClick={() => integration.executionMode === "SANDBOX"
+                    ? setLiveModeTarget(integration)
+                    : modeMutation.mutate({ id: integration.id, mode: "SANDBOX" })}
                   title={
                     integration.executionMode === "SANDBOX" &&
                     integration.connectionStatus !== "CONNECTED"
@@ -267,8 +275,24 @@ export function IntegrationsPage() {
                 Disconnect
               </button>
             )}
-          </div>
-        ))}
+              </div>
+
+              {isFutureEnterprise && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/45 backdrop-blur-[2px] p-4 text-center">
+                  <span className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[11px] font-semibold text-indigo-700 shadow-xs">
+                    Coming in Future Release
+                  </span>
+                  <p className="mt-2 text-[11px] font-medium text-slate-700">
+                    {integration.displayName.replace(" (Sandbox)", "")}
+                  </p>
+                  <p className="mt-0.5 text-[10px] text-slate-500 max-w-[190px]">
+                    Live enterprise API planned for future; running in stateful Sandbox mode.
+                  </p>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       {/* External Account Mappings */}
@@ -380,6 +404,21 @@ export function IntegrationsPage() {
           </div>
         )}
       </section>
+
+      <ConfirmDialog
+        open={Boolean(liveModeTarget)}
+        title={`Enable live actions for ${liveModeTarget?.displayName ?? "this integration"}?`}
+        description={`Approved lifecycle workflows can make real changes in ${liveModeTarget?.provider ?? "the connected provider"}. Existing approval requirements remain in place. You can return to sandbox mode at any time.`}
+        confirmLabel="Enable Live"
+        destructive
+        loading={modeMutation.isPending}
+        onCancel={() => setLiveModeTarget(null)}
+        onConfirm={() => {
+          if (liveModeTarget) {
+            modeMutation.mutate({ id: liveModeTarget.id, mode: "LIVE" });
+          }
+        }}
+      />
 
       {/* Read-Only MCP Tool Inspector */}
       <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">

@@ -35,6 +35,16 @@ export async function updateIntegrationMode(
   return response.data.data.integration;
 }
 
+export async function disconnectIntegration(id: string): Promise<IntegrationDto> {
+  const response = await apiClient.post<ApiResponse<{ integration: IntegrationDto }>>(
+    `/integrations/${id}/disconnect`
+  );
+  if (!response.data.success || !response.data.data) {
+    throw new Error(response.data.error?.message ?? "Failed to disconnect integration");
+  }
+  return response.data.data.integration;
+}
+
 export async function fetchMcpTools(): Promise<McpToolMetadata[]> {
   const response = await apiClient.get<ApiResponse<{ tools: McpToolMetadata[] }>>("/mcp/tools");
   if (!response.data.success || !response.data.data) {

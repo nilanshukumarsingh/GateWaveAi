@@ -7,6 +7,7 @@ import { StatusBadge } from "../components/ui/StatusBadge";
 import { useAuth } from "../context/AuthContext";
 import { fetchEmployees } from "../services/employeeService";
 import {
+  disconnectIntegration,
   fetchIntegrations,
   fetchMcpTools,
   getGoogleConnectUrl,
@@ -87,6 +88,15 @@ export function IntegrationsPage() {
     },
     onError: (err: any) =>
       toast.error(err?.response?.data?.error?.message ?? "Google OAuth is not configured"),
+  });
+
+  const disconnectMutation = useMutation({
+    mutationFn: disconnectIntegration,
+    onSuccess: (updated) => {
+      toast.success(`${updated.provider} disconnected`);
+      void queryClient.invalidateQueries({ queryKey: ["integrations"] });
+    },
+    onError: (err: Error) => toast.error(err.message),
   });
 
   const saveMappingMutation = useMutation({
@@ -246,6 +256,17 @@ export function IntegrationsPage() {
                 </button>
               )}
             </div>
+
+            {integration.connectionStatus === "CONNECTED" && (
+              <button
+                type="button"
+                disabled={disconnectMutation.isPending}
+                onClick={() => disconnectMutation.mutate(integration.id)}
+                className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100 cursor-pointer"
+              >
+                Disconnect
+              </button>
+            )}
           </div>
         ))}
       </div>

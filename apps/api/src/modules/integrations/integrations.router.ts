@@ -6,6 +6,7 @@ import { authenticate, authorizeRoles, organizationScope } from "../../middlewar
 import { sendSuccess } from "../../utils/apiResponse.js";
 import { googleOAuthRouter } from "./google-oauth.router.js";
 import {
+  disconnectIntegration,
   getIntegrationTools,
   listOrganizationIntegrations,
   testIntegrationConnection,
@@ -64,6 +65,20 @@ integrationsRouter.patch(
       const { id } = idParamSchema.parse(req.params);
       const body = patchIntegrationSchema.parse(req.body);
       const integration = await updateIntegrationConfig(req.auth!, id, body);
+      sendSuccess(res, { integration });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+integrationsRouter.post(
+  "/:id/disconnect",
+  authorizeRoles("ORG_ADMIN", "IT_ADMIN"),
+  async (req, res, next) => {
+    try {
+      const { id } = idParamSchema.parse(req.params);
+      const integration = await disconnectIntegration(req.auth!, id);
       sendSuccess(res, { integration });
     } catch (error) {
       next(error);

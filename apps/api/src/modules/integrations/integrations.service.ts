@@ -120,7 +120,6 @@ export async function testIntegrationConnection(auth: AuthContext, integrationId
     } else {
       const res = await mcpClient.callTool("github_test_connection", {});
       newStatus = res.success ? ConnectionStatus.CONNECTED : ConnectionStatus.ERROR;
-      newMode = res.success ? ExecutionMode.LIVE : integration.executionMode;
       lastError = res.success ? null : res.message;
       testData = res.data;
     }
@@ -131,7 +130,6 @@ export async function testIntegrationConnection(auth: AuthContext, integrationId
     } else {
       const res = await mcpClient.callTool("drive_test_connection", {});
       newStatus = res.success ? ConnectionStatus.CONNECTED : ConnectionStatus.ERROR;
-      newMode = res.success ? ExecutionMode.LIVE : integration.executionMode;
       lastError = res.success ? null : res.message;
       testData = res.data;
     }
@@ -142,7 +140,6 @@ export async function testIntegrationConnection(auth: AuthContext, integrationId
     } else {
       const res = await mcpClient.callTool("discord_test_connection", {});
       newStatus = res.success ? ConnectionStatus.CONNECTED : ConnectionStatus.ERROR;
-      newMode = res.success ? ExecutionMode.LIVE : integration.executionMode;
       lastError = res.success ? null : res.message;
       testData = res.data;
     }
@@ -200,4 +197,47 @@ export async function getIntegrationTools(organizationId: string, integrationId:
     integration,
     tools: listToolsForProvider(integration.provider),
   };
+}
+
+export async function disconnectIntegration(auth: AuthContext, integrationId: string) {
+  const integration = await prisma.integration.findFirst({
+    where: { id: integrationId, organizationId: auth.organizationId },
+  });
+
+  if (!integration) {
+    throw new AppError(404, "INTEGRATION_NOT_FOUND", "Integration not found");
+  }
+
+  if (integration.provider === "GOOGLE_DRIVE" || integration.provider === "GOOGLE_DOCS") {
+    process.env.GOOGLE_REFRESH_TOKEN = "";
+  }
+
+  const existingMeta = (integration.configurationMetadata as Record<string, unknown> | null) ?? {};
+  const isLiveCapable =
+    integration.provider === "GITHUB" ||
+    integration.provider === "GOOGLE_DRIVE" ||
+    integration.provider === "GOOGLE_DOCS" ||
+    integration.provider === "DISCORD";
+
+  const updated = await prisma.integration.update({
+    where: { id: integration.id },
+    data: {
+      connectionStatus: isLiveCapable ? ConnectionStatus.NOT_CONFIGURED : ConnectionStatus.SANDBOX_ONLY,
+      executionMode: ExecutionMode.SANDBOX,
+      configurationMetadata: { ...existingMeta, lastError: null } as Prisma.InputJsonValue,
+    },
+  });
+
+  await recordAuditLog({
+    organizationId: auth.organizationId,
+    actorId: auth.userId,
+    actorType: "USER",
+    action: "INTEGRATION_DISCONNECTED",
+    entityType: "Integration",
+    entityId: integration.id,
+    executionMode: ExecutionMode.SANDBOX,
+    metadata: { provider: integration.provider },
+  });
+
+  return mapIntegrationToDto(updated);
 }

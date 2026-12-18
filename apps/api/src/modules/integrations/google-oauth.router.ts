@@ -110,17 +110,25 @@ googleOAuthRouter.get("/callback", async (req, res, next) => {
       process.env.GOOGLE_REFRESH_TOKEN = tokens.refresh_token;
     }
 
-    await prisma.integration.updateMany({
+    const googleIntegrations = await prisma.integration.findMany({
       where: {
         organizationId: statePayload.orgId,
         provider: { in: ["GOOGLE_DRIVE", "GOOGLE_DOCS"] },
       },
-      data: {
-        connectionStatus: ConnectionStatus.CONNECTED,
-        executionMode: ExecutionMode.LIVE,
-        lastSyncedAt: new Date(),
-      },
     });
+
+    for (const item of googleIntegrations) {
+      const existingMeta = (item.configurationMetadata as Record<string, unknown> | null) ?? {};
+      await prisma.integration.update({
+        where: { id: item.id },
+        data: {
+          connectionStatus: ConnectionStatus.CONNECTED,
+          executionMode: ExecutionMode.LIVE,
+          lastSyncedAt: new Date(),
+          configurationMetadata: { ...existingMeta, lastError: null },
+        },
+      });
+    }
 
     await recordAuditLog({
       organizationId: statePayload.orgId,

@@ -1,4 +1,4 @@
-import { ActionStatus, ApprovalStatus, WorkflowStatus } from "@prisma/client";
+import { AccessRequestStatus, ActionStatus, ApprovalStatus, Prisma, WorkflowStatus } from "@prisma/client";
 import { prisma } from "../../config/prisma.js";
 import { AppError } from "../../middleware/errorHandler.js";
 import type { AuthContext } from "../../types/express.js";
@@ -6,8 +6,24 @@ import { recordAuditLog } from "../audit/audit.service.js";
 import { createNotification } from "../notifications/notifications.service.js";
 
 export async function listApprovals(auth: AuthContext, statusFilter?: ApprovalStatus) {
-  const where: Record<string, unknown> = {
+  const now = new Date();
+  const where: Prisma.ApprovalWhereInput = {
     requestedBy: { organizationId: auth.organizationId },
+    AND: [
+      {
+        OR: [
+          { accessRequestId: null },
+          {
+            accessRequest: {
+              is: {
+                status: { notIn: [AccessRequestStatus.EXPIRED, AccessRequestStatus.CANCELLED] },
+                OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+              },
+            },
+          },
+        ],
+      },
+    ],
   };
 
   if (statusFilter) {
@@ -101,6 +117,45 @@ export async function decideApproval(
 ) {
   const approval = await getApprovalById(auth, approvalId);
 
+  const accessRequest = approval.accessRequest;
+  const expiredAt = accessRequest?.expiresAt;
+  const now = new Date();
+  if (
+    accessRequest &&
+    (accessRequest.status === AccessRequestStatus.EXPIRED ||
+      accessRequest.status === AccessRequestStatus.CANCELLED ||
+      accessRequest.status === AccessRequestStatus.REJECTED ||
+      (expiredAt != null && expiredAt <= now))
+  ) {
+    if (expiredAt && expiredAt <= now) {
+      await prisma.$transaction(async (tx) => {
+        const expired = await tx.accessRequest.updateMany({
+          where: {
+            id: accessRequest.id,
+            status: { in: [AccessRequestStatus.PENDING, AccessRequestStatus.APPROVED] },
+            expiresAt: { lte: now },
+          },
+          data: { status: AccessRequestStatus.EXPIRED },
+        });
+        if (expired.count > 0) {
+          await recordAuditLog(
+            {
+              organizationId: auth.organizationId,
+              actorId: auth.userId,
+              actorType: "USER",
+              action: "TEMP_ACCESS_REQUEST_EXPIRED_ON_APPROVAL_ATTEMPT",
+              entityType: "AccessRequest",
+              entityId: accessRequest.id,
+              metadata: { expiresAt: expiredAt },
+            },
+            tx
+          );
+        }
+      });
+    }
+    throw new AppError(409, "ACCESS_REQUEST_EXPIRED", "This temporary access request is no longer active. Submit a new request if access is still needed.");
+  }
+
   if (approval.status !== ApprovalStatus.PENDING) {
     throw new AppError(409, "APPROVAL_ALREADY_DECIDED", `Approval is already ${approval.status}`);
   }
@@ -127,8 +182,9 @@ export async function decideApproval(
     }
   }
 
-  // Separation of duties: prevent self-approval when requester is the same user
-  if (approval.requestedById === auth.userId && auth.role !== "ORG_ADMIN") {
+  // Separation of duties applies to administrators too. Privileged users must
+  // not approve their own access or lifecycle requests.
+  if (approval.requestedById === auth.userId) {
     throw new AppError(
       403,
       "SELF_APPROVAL_FORBIDDEN",
@@ -137,8 +193,41 @@ export async function decideApproval(
   }
 
   const updated = await prisma.$transaction(async (tx) => {
-    const decided = await tx.approval.update({
-      where: { id: approval.id },
+    if (approval.accessRequestId) {
+      // Serialize the two approval legs through their parent request. Without
+      // this lock, the same admin could race two concurrent approvals before
+      // either decision becomes visible to the other transaction.
+      const requestLock = await tx.accessRequest.updateMany({
+        where: {
+          id: approval.accessRequestId,
+          status: { in: [AccessRequestStatus.PENDING, AccessRequestStatus.APPROVED] },
+        },
+        data: { updatedAt: new Date() },
+      });
+      if (requestLock.count === 0) {
+        throw new AppError(409, "ACCESS_REQUEST_NOT_ACTIVE", "This access request is no longer awaiting approval.");
+      }
+
+      const priorDecision = await tx.approval.findFirst({
+        where: {
+          accessRequestId: approval.accessRequestId,
+          id: { not: approval.id },
+          approverId: auth.userId,
+          status: { in: [ApprovalStatus.APPROVED, ApprovalStatus.REJECTED] },
+        },
+        select: { id: true },
+      });
+      if (priorDecision) {
+        throw new AppError(
+          403,
+          "DUAL_APPROVAL_REQUIRES_TWO_PEOPLE",
+          "A different authorized person must complete the second approval step."
+        );
+      }
+    }
+
+    const claim = await tx.approval.updateMany({
+      where: { id: approval.id, status: ApprovalStatus.PENDING },
       data: {
         status: decision === "APPROVED" ? ApprovalStatus.APPROVED : ApprovalStatus.REJECTED,
         approverId: auth.userId,
@@ -146,6 +235,10 @@ export async function decideApproval(
         decidedAt: new Date(),
       },
     });
+    if (claim.count === 0) {
+      throw new AppError(409, "APPROVAL_ALREADY_DECIDED", "This approval was already decided. Refresh and review the current status.");
+    }
+    const decided = await tx.approval.findUniqueOrThrow({ where: { id: approval.id } });
 
     if (approval.workflowId) {
       const siblingApprovals = await tx.approval.findMany({

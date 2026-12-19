@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, RefreshCw, ShieldCheck, UserCog } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { Building2, Clock3, RefreshCw, Save, ShieldAlert, ShieldCheck, UserCog } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { StatusBadge } from "../components/ui/StatusBadge";
@@ -207,37 +207,131 @@ export function DependencyExplorerPage() {
   );
 }
 
+function PolicyNumberField({ label, hint, value, min, max, disabled, onChange }: {
+  label: string; hint: string; value: number; min: number; max: number; disabled: boolean; onChange: (value: string) => void;
+}) {
+  return (
+    <label className="flex items-start justify-between gap-5 border-b border-slate-100 py-4 last:border-0">
+      <span className="min-w-0">
+        <span className="block text-sm font-medium text-slate-800">{label}</span>
+        <span className="mt-1 block text-xs leading-5 text-slate-500">{hint}</span>
+      </span>
+      <input
+        type="number"
+        min={min}
+        max={max}
+        step={1}
+        value={value}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+        className="w-24 shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-50 disabled:text-slate-500"
+      />
+    </label>
+  );
+}
+
 export function OrgSettingsPage() {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const settingsQuery = useQuery({
+    queryKey: ["org", "governance-settings"],
+    queryFn: governanceApi.getGovernanceSettings,
+  });
+  const [policy, setPolicy] = useState({
+    defaultGrantDurationHours: 168,
+    maxTemporaryGrantDays: 90,
+    highRiskMaxDurationHours: 8,
+    approvalWindowDays: 30,
+  });
+  const canEditPolicy = user?.role === "ORG_ADMIN";
+  useEffect(() => {
+    if (settingsQuery.data?.settings) {
+      const { defaultGrantDurationHours, maxTemporaryGrantDays, highRiskMaxDurationHours, approvalWindowDays } = settingsQuery.data.settings;
+      setPolicy({ defaultGrantDurationHours, maxTemporaryGrantDays, highRiskMaxDurationHours, approvalWindowDays });
+    }
+  }, [settingsQuery.data]);
+
+  const savePolicyMutation = useMutation({
+    mutationFn: governanceApi.updateGovernanceSettings,
+    onSuccess: (result) => {
+      toast.success("Access governance policy saved");
+      queryClient.setQueryData(["org", "governance-settings"], result);
+      void queryClient.invalidateQueries({ queryKey: ["org", "governance-settings"] });
+    },
+    onError: (e: any) => toast.error(e?.response?.data?.error?.message ?? "Could not save policy"),
+  });
+
+  const updatePolicy = (key: keyof typeof policy, value: string) => {
+    setPolicy((current) => ({ ...current, [key]: Number(value) }));
+  };
+
   const resetMutation = useMutation({
     mutationFn: governanceApi.resetSandbox,
     onSuccess: (res) => toast.success(res.message),
     onError: (e: any) => toast.error(e?.response?.data?.error?.message ?? "Reset failed"),
   });
 
+  const isPolicyValid =
+    Object.values(policy).every((value) => Number.isInteger(value)) &&
+    policy.defaultGrantDurationHours >= 1 && policy.defaultGrantDurationHours <= policy.maxTemporaryGrantDays * 24 &&
+    policy.maxTemporaryGrantDays >= 1 && policy.maxTemporaryGrantDays <= 90 &&
+    policy.highRiskMaxDurationHours >= 1 && policy.highRiskMaxDurationHours <= 24 &&
+    policy.approvalWindowDays >= 1 && policy.approvalWindowDays <= 30;
+
   return (
-    <div className="space-y-5 max-w-2xl">
-      <h1 className="text-xl font-semibold text-slate-900">Organization Settings</h1>
-      <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3 text-xs">
-        <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-          <ShieldCheck className="h-4 w-4 text-indigo-600" />
-          {user?.organizationName}
-        </div>
-        <p className="text-slate-500">Slug: {user?.organizationSlug}</p>
-        {import.meta.env.DEV && (
-          <div className="border-t border-slate-100 pt-3">
-            <button
-              type="button"
-              disabled={resetMutation.isPending}
-              onClick={() => resetMutation.mutate()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800 cursor-pointer"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Reset Fictional Sandbox State (Dev Only)
-            </button>
+    <div className="mx-auto max-w-5xl space-y-6">
+      <header>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-indigo-600">Control plane</p>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">Organization settings</h1>
+        <p className="mt-1 text-sm text-slate-500">Set guardrails that are applied to every temporary access request in {user?.organizationName}.</p>
+      </header>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+          <div className="flex items-start gap-3">
+            <span className="rounded-xl bg-indigo-50 p-2.5 text-indigo-600"><Clock3 className="h-5 w-5" /></span>
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">Temporary access policy</h2>
+              <p className="mt-1 text-xs leading-5 text-slate-500">Applied by the API at request creation and checked again before provisioning.</p>
+            </div>
           </div>
-        )}
+          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">ENFORCED</span>
+        </div>
+
+        {settingsQuery.isError && <p className="mt-4 rounded-lg bg-rose-50 p-3 text-xs text-rose-700">Could not load organization policy. Refresh before editing.</p>}
+        <div className="mt-1 divide-y divide-slate-100">
+          <PolicyNumberField label="Default grant duration (hours)" hint="Pre-filled for new requests. Requesters can choose a shorter or longer duration within policy." value={policy.defaultGrantDurationHours} min={1} max={2160} disabled={!canEditPolicy || settingsQuery.isLoading} onChange={(v) => updatePolicy("defaultGrantDurationHours", v)} />
+          <PolicyNumberField label="Maximum temporary access (days)" hint="Hard ceiling for any grant, from 1 to 90 days." value={policy.maxTemporaryGrantDays} min={1} max={90} disabled={!canEditPolicy || settingsQuery.isLoading} onChange={(v) => updatePolicy("maxTemporaryGrantDays", v)} />
+          <PolicyNumberField label="High-risk access maximum (hours)" hint="Shorter ceiling for ADMIN permissions or applications marked HIGH or CRITICAL (1–24 hours)." value={policy.highRiskMaxDurationHours} min={1} max={24} disabled={!canEditPolicy || settingsQuery.isLoading} onChange={(v) => updatePolicy("highRiskMaxDurationHours", v)} />
+          <PolicyNumberField label="Approval request window (days)" hint="Unapproved requests expire after this many days (1–30). Grant time starts only after provisioning." value={policy.approvalWindowDays} min={1} max={30} disabled={!canEditPolicy || settingsQuery.isLoading} onChange={(v) => updatePolicy("approvalWindowDays", v)} />
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+          <p className="text-xs text-slate-500">{canEditPolicy ? "Changes are logged to the organization audit trail." : "Only an organization admin can change these settings."}</p>
+          {canEditPolicy && <button type="button" disabled={savePolicyMutation.isPending || settingsQuery.isLoading || settingsQuery.isError || !isPolicyValid} onClick={() => savePolicyMutation.mutate(policy)} className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"><Save className="h-3.5 w-3.5" />{savePolicyMutation.isPending ? "Saving policy…" : "Save policy"}</button>}
+        </div>
+      </section>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <section className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5">
+          <div className="flex items-center gap-2 text-sm font-semibold text-emerald-950"><ShieldCheck className="h-4 w-4" />Dual control stays on</div>
+          <p className="mt-2 text-xs leading-5 text-emerald-900/80">A requester cannot approve their own access. Manager and IT approvals require two different people. This safeguard cannot be disabled in settings.</p>
+        </section>
+        <section className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900"><ShieldAlert className="h-4 w-4 text-indigo-600" />Next strategic control: AI and service identities</div>
+          <p className="mt-2 text-xs leading-5 text-slate-600">The next product phase should give each automation and AI agent its own owner, scope, credential expiry, delegation boundary, and auditable shutdown path. This is a roadmap item; it is not yet enforced by GateWeave.</p>
+        </section>
       </div>
+
+      <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
+        <span className="font-medium text-slate-700">{user?.organizationName}</span><span className="mx-2 text-slate-300">•</span>Organization slug: {user?.organizationSlug}
+      </div>
+
+      {import.meta.env.DEV && (
+        <div className="border-t border-slate-200 pt-4">
+          <button type="button" disabled={resetMutation.isPending} onClick={() => resetMutation.mutate()} className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800 cursor-pointer"><RefreshCw className="h-3.5 w-3.5" />Reset Fictional Sandbox State (Dev Only)</button>
+        </div>
+      )}
     </div>
   );
 }

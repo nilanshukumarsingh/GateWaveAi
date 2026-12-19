@@ -222,6 +222,19 @@ model Organization {
   privacyPolicies         PrivacyRetentionPolicy[]
   privacyLegalHolds       PrivacyLegalHold[]
   privacySandboxRecords   PrivacySandboxRecord[]
+  governanceSettings      OrganizationGovernanceSettings?
+}
+
+model OrganizationGovernanceSettings {
+  organizationId            String   @id
+  defaultGrantDurationHours Int      @default(168)
+  maxTemporaryGrantDays     Int      @default(90)
+  highRiskMaxDurationHours  Int      @default(8)
+  approvalWindowDays        Int      @default(30)
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 }
 
 model User {
@@ -505,6 +518,7 @@ model AccessRequest {
   requestedPermission String
   justification       String
   duration            String
+  // Approval deadline while requested; active grant expiry after provisioning.
   expiresAt           DateTime?
   status              AccessRequestStatus @default(PENDING)
   aiEvaluation        Json?

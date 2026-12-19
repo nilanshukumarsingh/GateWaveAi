@@ -73,34 +73,56 @@ export function DashboardPage() {
   const monthlySavingsUsd = metrics?.potentialMonthlyLicenseSavings?.USD ?? 0;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
-            Workspace Overview
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            {user?.organizationName} • Scope: {overviewQuery.data?.scope} • Live PostgreSQL metrics
-          </p>
+    <div className="space-y-5 sm:space-y-6">
+      <section className="relative isolate overflow-hidden rounded-2xl bg-[#0b1227] px-5 py-6 text-white shadow-[0_24px_60px_-38px_rgba(15,23,42,.72)] sm:px-7 sm:py-7 lg:px-8">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_82%_18%,rgba(93,82,255,.3),transparent_42%),radial-gradient(ellipse_at_68%_110%,rgba(45,212,191,.1),transparent_42%)]" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-20 [background-image:linear-gradient(rgba(255,255,255,.12)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.12)_1px,transparent_1px)] [background-size:36px_36px] [mask-image:linear-gradient(100deg,transparent,black_45%,transparent)]" />
+        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(340px,.8fr)]">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-indigo-100">
+              <span className="h-1.5 w-1.5 rounded-full bg-teal-300 shadow-[0_0_10px_rgba(94,234,212,.8)]" />
+              {user?.organizationName} <span className="text-white/30">/</span> {overviewQuery.data?.scope} view
+            </div>
+            <h1 className="mt-4 max-w-2xl text-2xl font-semibold leading-tight tracking-[-0.035em] text-white sm:text-3xl lg:text-[2.15rem]">
+              People, access, and transitions in view.
+            </h1>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-300">
+              A live operations overview for employee changes, approvals, and connected tools.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              {(user?.role === "ORG_ADMIN" || user?.role === "HR_ADMIN") && (
+                <Link to="/offboarding" className="inline-flex items-center rounded-lg bg-indigo-500 px-3.5 py-2.5 text-xs font-semibold text-white shadow-lg shadow-indigo-950/30 transition hover:-translate-y-0.5 hover:bg-indigo-400">
+                  Review offboarding <span aria-hidden="true" className="ml-2">→</span>
+                </Link>
+              )}
+              <Link to="/copilot" className="inline-flex items-center rounded-lg border border-white/15 bg-white/[0.06] px-3.5 py-2.5 text-xs font-semibold text-slate-100 transition hover:border-white/30 hover:bg-white/10">
+                Ask AI Copilot
+              </Link>
+            </div>
+          </div>
+          <div className="relative rounded-xl border border-white/10 bg-slate-950/25 p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-2">
+              <div><p className="text-[10px] font-semibold uppercase tracking-[0.13em] text-slate-400">Employee lifecycle</p><p className="mt-1 text-xs text-slate-300">A shared path from hire to transition</p></div>
+              <span className="rounded-md border border-teal-300/20 bg-teal-300/10 px-2 py-1 text-[9px] font-semibold tracking-wide text-teal-200">LIVE OVERVIEW</span>
+            </div>
+            <div className="relative mt-5 grid grid-cols-4 gap-2">
+              <div aria-hidden="true" className="absolute left-[12%] right-[12%] top-3 h-px bg-gradient-to-r from-indigo-400/20 via-indigo-300/70 to-teal-300/30" />
+              {[
+                { label: "Pre-board", value: metrics?.upcomingHires ?? 0, tone: "bg-slate-500" },
+                { label: "Onboard", value: metrics?.onboardingEmployees ?? 0, tone: "bg-sky-400" },
+                { label: "Active", value: metrics?.activeEmployees ?? 0, tone: "bg-indigo-300" },
+                { label: "Transition", value: metrics?.offboardingEmployees ?? 0, tone: "bg-amber-300" },
+              ].map((stage) => (
+                <div key={stage.label} className="relative min-w-0 text-center">
+                  <span className={`mx-auto flex h-6 w-6 items-center justify-center rounded-full border-[5px] border-[#15203b] ${stage.tone} shadow-[0_0_16px_rgba(129,140,248,.22)]`} />
+                  <p className="mt-2 text-lg font-semibold tabular-nums text-white">{stage.value}</p>
+                  <p className="truncate text-[9px] font-medium text-slate-400 sm:text-[10px]">{stage.label}</p>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
-
-        <div className="flex flex-wrap gap-2">
-          {(user?.role === "ORG_ADMIN" || user?.role === "HR_ADMIN") && (
-            <Link
-              to="/offboarding"
-              className="rounded-lg bg-indigo-600 px-3.5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"
-            >
-              Open Offboarding Console
-            </Link>
-          )}
-          <Link
-            to="/copilot"
-            className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            Ask AI Copilot
-          </Link>
-        </div>
-      </div>
+      </section>
 
       <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <MetricCard
@@ -171,7 +193,7 @@ export function DashboardPage() {
                 className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-xs"
               >
                 <div>
-                  <div className="font-medium text-slate-800">{int.provider}</div>
+                <div className="font-medium text-slate-800">{int.provider.replace(/_/g, " ")}</div>
                   <div className="text-[11px] text-slate-500">{int.executionMode}</div>
                 </div>
                 <StatusBadge value={int.connectionStatus} />

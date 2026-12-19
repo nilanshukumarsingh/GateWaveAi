@@ -59,12 +59,14 @@ export function LoginPage() {
 
   return (
     <main className="min-h-screen bg-[#f3f5fa] px-4 py-6 text-slate-900 sm:px-6 sm:py-10">
-      <div className="mx-auto grid w-full max-w-6xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_24px_70px_-36px_rgba(15,23,42,0.3)] md:min-h-[680px] md:grid-cols-[0.92fr_1.08fr]">
-        <section className="order-2 relative flex flex-col justify-between overflow-hidden bg-[#111b37] p-7 text-white sm:p-10 md:order-1 lg:p-12">
+      <div className="mx-auto grid w-full max-w-7xl overflow-hidden rounded-[2rem] border border-white/80 bg-white shadow-[0_36px_100px_-48px_rgba(15,23,42,.42)] md:min-h-[700px] md:grid-cols-[0.96fr_1.04fr]">
+        <section className="order-2 relative flex flex-col justify-between overflow-hidden bg-[#0b1227] p-7 text-white sm:p-10 md:order-1 lg:p-12">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_78%_10%,rgba(103,91,255,.32),transparent_38%),radial-gradient(ellipse_at_14%_90%,rgba(45,212,191,.12),transparent_38%)]" />
+          <div className="pointer-events-none absolute inset-0 opacity-20 [background-image:linear-gradient(rgba(255,255,255,.1)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.1)_1px,transparent_1px)] [background-size:42px_42px] [mask-image:linear-gradient(130deg,transparent,black_55%,transparent)]" />
           <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full border border-white/10" />
           <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full border border-white/10" />
 
-          <div className="relative">
+          <div className="relative z-10">
             <div className="flex items-center gap-3">
               <img
                 src="/gateweave-icon.png"
@@ -78,9 +80,9 @@ export function LoginPage() {
             </div>
 
             <div className="mt-14 max-w-lg sm:mt-20">
-              <p className="mb-4 text-sm font-medium text-indigo-200">Employee lifecycle &amp; access governance</p>
-              <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
-                Every employee. Every permission. Accounted for.
+              <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-indigo-200">Employee lifecycle &amp; access governance</p>
+              <h1 className="text-4xl font-semibold leading-[1.07] tracking-[-0.045em] sm:text-5xl">
+                Every employee.<br />Every permission.<br /><span className="bg-gradient-to-r from-indigo-300 via-violet-200 to-teal-200 bg-clip-text text-transparent">Accounted for.</span>
               </h1>
               <p className="mt-5 max-w-md text-sm leading-6 text-slate-300">
                 Keep people, access, and handoffs in view from one secure workspace.
@@ -99,17 +101,17 @@ export function LoginPage() {
             </div>
           </div>
 
-          <p className="relative mt-12 flex items-center gap-2 border-t border-white/10 pt-5 text-xs text-slate-300">
+          <p className="relative z-10 mt-12 flex items-center gap-2 border-t border-white/10 pt-5 text-xs text-slate-300">
             <Lock className="h-3.5 w-3.5 text-indigo-200" />
             Role-scoped access with secure, HTTP-only sessions.
           </p>
         </section>
 
-        <section className="order-1 flex flex-col justify-center p-6 sm:p-10 md:order-2 lg:px-14">
+        <section className="order-1 flex flex-col justify-center bg-gradient-to-b from-white to-slate-50/70 p-6 sm:p-10 md:order-2 lg:px-14">
           <div className="mx-auto w-full max-w-md">
             <div className="mb-7">
-              <p className="text-sm font-medium text-indigo-700">Welcome back</p>
-              <h2 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">Sign in to your workspace</h2>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-700">Welcome back</p>
+              <h2 className="mt-2 text-[1.7rem] font-semibold tracking-[-0.035em] text-slate-950">Sign in to your workspace</h2>
               <p className="mt-2 text-sm text-slate-500">Use your work account to continue.</p>
             </div>
 

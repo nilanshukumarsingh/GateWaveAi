@@ -20,6 +20,52 @@
   font-variant-numeric: tabular-nums;
 }
 
+.landing-grid {
+  background-image:
+    linear-gradient(rgba(193, 198, 255, 0.095) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(193, 198, 255, 0.095) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at 70% 45%, #000 0%, transparent 72%);
+}
+
+.orbit-node {
+  transform-box: view-box;
+  transform-origin: 53.125% 50%;
+  filter: drop-shadow(0 0 7px currentColor);
+}
+
+.orbit-node-a { animation: orbit-drift 26s linear infinite; }
+.orbit-node-b { animation: orbit-drift 34s linear infinite reverse; }
+.orbit-node-c { animation: orbit-drift 42s linear infinite; }
+
+.people-crowd-track-left {
+  animation: people-crowd-left 42s linear infinite;
+}
+
+.people-crowd-track-right {
+  animation: people-crowd-left 48s linear infinite reverse;
+}
+
+.people-crowd-scene:hover .people-crowd-track {
+  animation-play-state: paused;
+}
+
+@keyframes orbit-drift {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes people-crowd-left {
+  from { transform: translateX(0); }
+  to { transform: translateX(-33.333%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-node-a,
+  .orbit-node-b,
+  .orbit-node-c,
+  .people-crowd-track { animation: none; }
+}
+
 @media print {
   aside,
   header,

@@ -193,6 +193,19 @@ export const governanceApi = {
     const res = await apiClient.get("/org/ai-status");
     return res.data.data;
   },
+  getGovernanceSettings: async () => {
+    const res = await apiClient.get("/org/governance-settings");
+    return res.data.data;
+  },
+  updateGovernanceSettings: async (payload: {
+    defaultGrantDurationHours: number;
+    maxTemporaryGrantDays: number;
+    highRiskMaxDurationHours: number;
+    approvalWindowDays: number;
+  }) => {
+    const res = await apiClient.patch("/org/governance-settings", payload);
+    return res.data.data;
+  },
   listMappings: async () => {
     const res = await apiClient.get("/mappings");
     return res.data.data.mappings;

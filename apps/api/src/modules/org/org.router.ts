@@ -10,6 +10,76 @@ import { recordAuditLog } from "../audit/audit.service.js";
 export const orgRouter = Router();
 orgRouter.use(authenticate, organizationScope);
 
+const DEFAULT_GOVERNANCE_SETTINGS = {
+  organizationId: "",
+  defaultGrantDurationHours: 168,
+  maxTemporaryGrantDays: 90,
+  highRiskMaxDurationHours: 8,
+  approvalWindowDays: 30,
+};
+
+const governanceSettingsSchema = z
+  .object({
+    defaultGrantDurationHours: z.number().int().min(1).max(90 * 24),
+    maxTemporaryGrantDays: z.number().int().min(1).max(90),
+    highRiskMaxDurationHours: z.number().int().min(1).max(24),
+    approvalWindowDays: z.number().int().min(1).max(30),
+  })
+  .refine((settings) => settings.defaultGrantDurationHours <= settings.maxTemporaryGrantDays * 24, {
+    message: "Default grant duration cannot exceed the maximum temporary access duration.",
+    path: ["defaultGrantDurationHours"],
+  });
+
+orgRouter.get("/governance-settings", async (req, res, next) => {
+  try {
+    const settings = await prisma.organizationGovernanceSettings.findUnique({
+      where: { organizationId: req.auth!.organizationId },
+    });
+    sendSuccess(res, {
+      settings: settings ?? { ...DEFAULT_GOVERNANCE_SETTINGS, organizationId: req.auth!.organizationId },
+      twoPersonApprovalRequired: true,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+orgRouter.patch(
+  "/governance-settings",
+  authorizeRoles("ORG_ADMIN"),
+  async (req, res, next) => {
+    try {
+      const values = governanceSettingsSchema.parse(req.body);
+      const settings = await prisma.$transaction(async (tx) => {
+        const previous = await tx.organizationGovernanceSettings.findUnique({
+          where: { organizationId: req.auth!.organizationId },
+        });
+        const updated = await tx.organizationGovernanceSettings.upsert({
+          where: { organizationId: req.auth!.organizationId },
+          create: { organizationId: req.auth!.organizationId, ...values },
+          update: values,
+        });
+        await recordAuditLog(
+          {
+            organizationId: req.auth!.organizationId,
+            actorId: req.auth!.userId,
+            actorType: "USER",
+            action: "GOVERNANCE_POLICY_UPDATED",
+            entityType: "OrganizationGovernanceSettings",
+            entityId: req.auth!.organizationId,
+            metadata: { previous, current: updated },
+          },
+          tx
+        );
+        return updated;
+      });
+      sendSuccess(res, { settings, twoPersonApprovalRequired: true });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
 orgRouter.get("/applications", async (req, res, next) => {
   try {
     const applications = await prisma.application.findMany({
